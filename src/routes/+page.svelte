@@ -227,22 +227,24 @@ let departuresToShow = $derived(_filterDepartures(departures, selectedLines, sel
 // old one: the two change in the same re-render.
 const awaitingSelection = $derived(displayedLines !== serializeLines(selectedLines));
 const hasFilter = $derived(selectedLines.length > 0 || selectedPlatforms.length > 0);
+// Station-level disruption (closed stop, construction work, ...) for the banner
+// above the board. Independent of the line/platform filters: a stop that is not
+// being served says so whether or not a filter is on.
+const banner = $derived(getStationBanner(departures));
 const view = $derived(
 	_boardView({
 		error,
 		departures,
 		shownCount: departuresToShow.length,
 		awaitingSelection,
-		hasFilter
+		hasFilter,
+		hasStopWideMessage: banner.messages.length > 0
 	})
 );
 const platformNames = $derived(stationPlatforms);
 const lineOptions = $derived(
 	_lineFilterOptions(_mergeLineOptions(stationLines, liveLineOptions), selectedLines)
 );
-// Station-level disruption (closed stop, construction work, ...) for the banner
-// above the board. Independent of the line/platform filters.
-const banner = $derived(getStationBanner(departures));
 
 async function fetchAndSetDepartures(
 	stId: string,
@@ -397,6 +399,10 @@ function platformName(platformInfo: Platform): string {
 				<div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
 					<p>{interpolate($translations.error.unknownStation, { stationId })}</p>
 				</div>
+			{:else if view === 'stopUnserviced'}
+				<!-- Nothing to say here: the banner above already tells the passenger
+				     that the stop is not being served, and an empty-state line under it
+				     would contradict that. -->
 			{:else if view === 'emptyFiltered'}
 				<div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
 					<p>{$translations.page.noDeparturesForFilter}</p>

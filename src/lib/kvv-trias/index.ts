@@ -97,7 +97,7 @@ export async function getDepartures(
 	// Warnings & info messages — parsing must never break the board.
 	const disruptions = mapDisruptions(parsed);
 	const situationsByNumber = new Map(disruptions.map((s) => [s.situationNumber, s]));
-	const errorMessages = mapErrorMessages(parsed);
+	let errorMessages = mapErrorMessages(parsed);
 
 	const mappedDepartures = results
 		.map((r) => mapStopEventResultToDeparture(r, situationsByNumber))
@@ -114,6 +114,26 @@ export async function getDepartures(
 			return at - bt;
 		})
 		.slice(0, limit);
+
+	// A `-4030` that answers a LineFilter does not say the stop is closed; it says
+	// this stop serves none of the requested lines. Waldstadt Zentrum answers it
+	// for bus 31 while tram 4 runs there every few minutes, and Kaiserplatz —
+	// served by nothing at all — answers it identically, byte for byte. The two
+	// are indistinguishable in the response, so drop the filter to find out which
+	// one it is: the passenger-facing copy differs completely ("no departures match
+	// this filter" versus "this stop is not being served"), and showing the
+	// closure notice over a filter that merely excludes a line is both wrong and,
+	// next to the filter's own empty state, noise.
+	if (
+		lineFilter !== null &&
+		lineFilter.length > 0 &&
+		deduplicatedDepartures.length === 0 &&
+		errorMessages.length > 0
+	) {
+		if (!(await stopAnswersNothingAtAll(stationId, eventType, apiUrl))) {
+			errorMessages = [];
+		}
+	}
 
 	// Situations whose affected-stop list mentions this station are station-level
 	// disruptions: they belong into the banner, not into single departure rows.
@@ -209,4 +229,37 @@ function groupByPlatform(mapped: MappedDeparture[]): PlatformDepartures[] {
 	}
 
 	return [...platforms.values()];
+}
+
+/**
+ * Asks the same stop for departures without any line filter and answers whether
+ * there is nothing to show at all.
+ *
+ * Only the fact that something came back matters, so the probe asks for a single
+ * result. A request that fails or cannot be parsed counts as "nothing at all":
+ * silencing a possibly real closure on the strength of a network hiccup would be
+ * the worse mistake.
+ */
+async function stopAnswersNothingAtAll(
+	stationId: string,
+	eventType: EventType,
+	apiUrl: string
+): Promise<boolean> {
+	const { requestorRef } = getKvvTriasConfig();
+
+	try {
+		const xml = await postXml(
+			apiUrl,
+			buildStopEventRequestXml({
+				requestorRef,
+				stopPlaceRef: stationId,
+				depArrTime: nowBerlinIso(),
+				stopEventType: eventType === 'dep' ? 'departure' : 'arrival',
+				numberOfResults: 1
+			})
+		);
+		return extractStopEventResults(parseTriasXml(xml)).length === 0;
+	} catch {
+		return true;
+	}
 }

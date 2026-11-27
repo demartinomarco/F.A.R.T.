@@ -369,6 +369,12 @@ export type BoardView =
 	| 'unknownStation'
 	| 'emptyFiltered'
 	| 'emptyStop'
+	// A machine message says the stop itself answers nothing (code -4030 without
+	// any line filter behind it). The banner above the board carries that copy, so
+	// the board area adds no empty-state line on top of it — with a line filter
+	// active, "no departures match this filter" would contradict "not being
+	// served" while both are about the same empty list.
+	| 'stopUnserviced'
 	| 'board';
 
 export function _boardView(state: {
@@ -379,6 +385,8 @@ export function _boardView(state: {
 	// selection than the one the sidebar currently holds.
 	awaitingSelection: boolean;
 	hasFilter: boolean;
+	// True when the response carries a machine message about the stop as a whole.
+	hasStopWideMessage: boolean;
 }): BoardView {
 	if (state.error) return 'error';
 	if (!state.departures) return 'loading';
@@ -386,6 +394,7 @@ export function _boardView(state: {
 	if (state.shownCount > 0) return 'board';
 
 	if (state.awaitingSelection) return 'loadingSelection';
+	if (state.hasStopWideMessage) return 'stopUnserviced';
 	return state.hasFilter ? 'emptyFiltered' : 'emptyStop';
 }
 
