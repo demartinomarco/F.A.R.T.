@@ -538,7 +538,8 @@ describe('mergeSituationState', () => {
 			scopeType: 'line',
 			validFrom: null,
 			validUntil: null,
-			affectedStopIds: []
+			affectedStopIds: [],
+			affectedLineRefs: []
 		};
 	}
 
@@ -620,6 +621,32 @@ describe('htmlToPlainText', () => {
 		// 8222/8220 are the decimal form of the German quotes, 252 of ü.
 		expect(htmlToPlainText('&#8222;S&#8220; &#252;ber &#928;')).toBe('„S“ über Π');
 		expect(htmlToPlainText('<p>a</p>\n\n\n\n<p>b</p>')).toBe('a\n\nb');
+	});
+
+	it('drops the editorial signature the EFA desk prefixes to its notices', () => {
+		// All six tokens the network ever uses, on both layouts: on its own line or
+		// inline before the sentence.
+		for (const token of ['sie', 'eic', 'kue', 'end', 'lou', 'AVG']) {
+			expect(htmlToPlainText(`(${token})\nHaltestelle entfällt`)).toBe('Haltestelle entfällt');
+			expect(htmlToPlainText(`(${token}) Wegen Bauarbeiten entfällt die Haltestelle`)).toBe(
+				'Wegen Bauarbeiten entfällt die Haltestelle'
+			);
+			// The operator's markup around the marker varies, and a leading <br />
+			// leaves the token off the very first index.
+			expect(htmlToPlainText(`<p><br />(${token}) <br />Bauarbeiten</p>`)).toBe('Bauarbeiten');
+		}
+	});
+
+	it('leaves parenthesised text that is not a signature alone', () => {
+		// Only a short token at the very head is a desk marker; content stays, even
+		// where it looks similar.
+		expect(htmlToPlainText('(Umleitung) über Durlach')).toBe('(Umleitung) über Durlach');
+		expect(htmlToPlainText('Haltestelle (temporär) entfällt')).toBe(
+			'Haltestelle (temporär) entfällt'
+		);
+		expect(htmlToPlainText('(11. Dezember) geänderte Abfahrtszeiten')).toBe(
+			'(11. Dezember) geänderte Abfahrtszeiten'
+		);
 	});
 
 	it('returns null for no text and for input that is not a string', () => {

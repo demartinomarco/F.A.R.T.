@@ -37,6 +37,15 @@ export type Disruption = {
 	validFrom: Date | null;
 	validUntil: Date | null;
 	affectedStopIds: string[];
+	/**
+	 * Line identities (`provider:lineId`) the notice restricts itself to, read
+	 * from `Affects/VehicleJourneys`. 516 of the 608 situations of one
+	 * network-wide sweep name lines, while the feed still hangs their references
+	 * on every call at the affected stop — so this is what decides which rides a
+	 * notice belongs to. Empty means it names no lines and is about the stop or
+	 * the network as a whole.
+	 */
+	affectedLineRefs: string[];
 };
 
 /** Machine-readable message from TRIAS, e.g. "stop not served" (code -4030). */

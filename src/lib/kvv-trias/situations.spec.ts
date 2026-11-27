@@ -12,6 +12,7 @@ import {
 	mapSituationNode,
 	mapErrorMessageNode
 } from '@/kvv-trias/map';
+import { lineIdentity } from '@/kvv-trias/line-ref';
 import type { Disruption } from '@/kvv-trias/types';
 
 // mapStopEventResultToDeparture hands consolidateWagons an internal shape; take
@@ -34,6 +35,8 @@ type Pipeline = {
 	results: number;
 	situations: Disruption[];
 	departures: ReturnType<typeof consolidateWagons>;
+	/** The same rides before wagon consolidation, with their internal LineRef. */
+	rows: RawDeparture[];
 	errorMessages: ReturnType<typeof mapErrorMessageNode>[];
 };
 
@@ -53,6 +56,7 @@ function runPipeline(xml: string): Pipeline {
 	return {
 		results: results.length,
 		situations,
+		rows: mapped,
 		departures: consolidateWagons(mapped),
 		errorMessages: extractErrorMessages(doc)
 			.map(mapErrorMessageNode)
@@ -101,6 +105,21 @@ describe('trias capture: Karlsruhe Ebertstraße (line-scope disruptions)', () =>
 		expect(pipeline.departures.filter((d) => d.departure.situations.length > 0)).toHaveLength(11);
 	});
 
+	it('keeps a line-scope notice on the rides it names, which is what its references mean here', () => {
+		// The counterpart of the Waldstadt case: these references do point at
+		// matching rides, so scoping by line must leave them alone.
+		// Every reference that survives the scope check belongs to its own ride.
+		const scoped = pipeline.rows.filter((d) => d.departure.situations.length > 0);
+
+		expect(scoped.length).toBeGreaterThan(0);
+		for (const { lineRef, departure } of scoped) {
+			for (const situation of departure.situations) {
+				expect(situation.affectedLineRefs.length).toBeGreaterThan(0);
+				expect(situation.affectedLineRefs).toContain(lineIdentity(lineRef));
+			}
+		}
+	});
+
 	it('never hands the same situation to a departure twice', () => {
 		// The feed references one line situation from both Service and CallAtStop
 		// of the same call; a missing dedupe would print the warning twice.
@@ -123,6 +142,9 @@ describe('trias capture: Karlsruhe Ebertstraße (line-scope disruptions)', () =>
 		}
 		const weinbrenner = pipeline.situations.find((s) => s.summary.includes('Weinbrennerplatz'));
 		expect(weinbrenner?.detail).toContain('Mathystraße');
+		// This one's detail opens with markup, then the desk signature "(sie)" —
+		// stripped like the other layout, without taking the sentence with it.
+		expect(weinbrenner?.detail).toMatch(/^Bauarbeiten zwischen Weinbrennerplatz/);
 	});
 
 	it('parses the validity window and priority that the banner sorting relies on', () => {
@@ -220,6 +242,19 @@ describe('trias capture: Baden-Baden Festspielhaus (station-scope disruptions)',
 		}
 	});
 
+	it('keeps the notice for one outlying line off the rest of the board', () => {
+		// 20 departures reference both situations. The "Haltentfall" one belongs to
+		// X45 (kvv:32945) — a line that does not even call here at the moment — so
+		// it stays off every row; the route-scope one belongs to line 201 and stays
+		// on that line's rides.
+		const withSituations = pipeline.departures.filter((d) => d.departure.situations.length > 0);
+
+		expect(withSituations).toHaveLength(8);
+		for (const { departure } of withSituations) {
+			expect(departure.lineName).toBe('201');
+		}
+	});
+
 	it('has no machine messages for a board that answers normally', () => {
 		// The banner treats messages and situations as separate sources, so a
 		// normal answer must not look like one.
@@ -240,17 +275,23 @@ describe('trias capture: Waldstadt Zentrum (the whole stop is closed)', () => {
 		expect(situation.description).toBe('Linie: 31');
 		expect(situation.scopeType).toBe('stopPoint');
 		expect(situation.affectedStopIds).toEqual([stationId]);
+		// The notice restricts itself to two lines, and the response names them by
+		// internal LineRef — the only machine-readable scope it has.
+		expect(situation.affectedLineRefs).toEqual(['kvv:24031', 'kvv:21001']);
 	});
 
-	it('gives the whole board to the banner, since the notice is about the stop', () => {
-		// Every one of the 20 departures references this one situation. Left on
-		// the rows it would repeat twenty times under a banner that already says
-		// it, which is the case the partition exists for.
-		expect(pipeline.departures.filter((d) => d.departure.situations.length > 0)).toHaveLength(20);
+	it('keeps the notice off rides it does not concern, though the feed references it on all of them', () => {
+		// All 20 departures carry a SituationFullRef for this notice, because EFA
+		// hangs a stop's notices on every call at that stop. None of them runs a
+		// line the notice names: the board is tram 4 (kvv:21004), the notice is
+		// about bus 31 and line 1. A rider on the 4 must not be told the stop has
+		// been dropped.
+		const rowsWithSituations = pipeline.departures.filter((d) => d.departure.situations.length > 0);
+		expect(rowsWithSituations).toEqual([]);
 
-		const { stationSituations, rows } = partition(pipeline, stationId);
+		// The notice is still about this stop, so the banner carries it.
+		const { stationSituations } = partition(pipeline, stationId);
 		expect(stationSituations.map((s) => s.situationNumber)).toEqual(['100004574_KVV_ICSKVV']);
-		expect(rows.filter((r) => r.departure.situations.length > 0)).toHaveLength(0);
 	});
 
 	it('decodes the German quotation marks the feed puts around stop names', () => {
@@ -260,6 +301,14 @@ describe('trias capture: Waldstadt Zentrum (the whole stop is closed)', () => {
 		const detail = pipeline.situations[0].detail ?? '';
 		expect(detail).toContain('„Waldstadt Zentrum“');
 		expect(detail).not.toMatch(/&(bdquo|ldquo|sbquo|lsquo);/);
+	});
+
+	it('does not pass the editorial signature on to the passenger', () => {
+		// Every KVV detail begins with the initials of the desk that typed it; the
+		// mapping drops that marker, not the sentence it introduces.
+		const detail = pipeline.situations[0].detail ?? '';
+		expect(detail.startsWith('Waldstadt: Haltestelle')).toBe(true);
+		expect(detail).not.toMatch(/^\([A-Za-z]{2,4}\)/);
 	});
 
 	it('keeps a closed stop running for the lines that still call at it', () => {

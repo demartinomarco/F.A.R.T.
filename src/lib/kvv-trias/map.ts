@@ -2,6 +2,7 @@ import type { Departure, Disruption, Platform, StationMessage } from './types';
 import { PlatformType } from './types';
 import { utcIsoToBerlinDate } from './time';
 import { collectNodes } from './parse';
+import { affectedLineIdentities, lineIdentity } from './line-ref';
 
 export type MappedDeparture = {
 	platform: Platform;
@@ -35,8 +36,10 @@ export function mapStopEventResultToDeparture(
 	const service = stopEvent?.Service;
 	const direction = readText(service?.DestinationText);
 
+	const lineRef = readText(service?.LineRef) ?? '';
+
 	return {
-		lineRef: service?.LineRef ?? '',
+		lineRef,
 		origin: readText(service?.OriginText),
 		journeyRef: readText(service?.JourneyRef),
 		platform: extractPlatform(readText(callAtStop?.PlannedBay)),
@@ -50,7 +53,8 @@ export function mapStopEventResultToDeparture(
 			cancelled: readBoolean(service?.Cancelled),
 			situations: resolveSituationRefs(
 				[callAtStop?.SituationFullRef, service?.SituationFullRef],
-				situationsByNumber
+				situationsByNumber,
+				lineRef
 			),
 			notServiced: isFlagTrue(callAtStop?.NotServicedStop)
 		}
@@ -64,9 +68,11 @@ export function mapStopEventResultToDeparture(
  */
 function resolveSituationRefs(
 	refNodes: unknown,
-	situationsByNumber: Map<string, Disruption>
+	situationsByNumber: Map<string, Disruption>,
+	lineRef: string
 ): Disruption[] {
 	const resolved = new Map<string, Disruption>();
+	const ownLine = lineIdentity(lineRef);
 
 	for (const group of collectNodes(refNodes)) {
 		for (const ref of collectNodes(group)) {
@@ -76,9 +82,18 @@ function resolveSituationRefs(
 			const situation = situationsByNumber.get(number);
 			// Dedupe: the same situation is usually referenced by both wagons of
 			// a multiple-unit and by Service *and* CallAtStop.
-			if (situation && !resolved.has(number)) {
-				resolved.set(number, situation);
+			if (!situation || resolved.has(number)) continue;
+			// The provider hangs a stop's notices on every call at that stop, so a
+			// reference alone does not mean the notice concerns this ride: at Waldstadt
+			// Zentrum the 20 tram departures of line 4 all reference the notice that
+			// restricts itself to lines 1 and 31. A departure of a line the notice does
+			// not name must not warn about it. Without a LineRef on the departure there
+			// is nothing to rule it out, so the notice stays (fail-open).
+			if (ownLine && situation.affectedLineRefs.length > 0) {
+				if (!situation.affectedLineRefs.includes(ownLine)) continue;
 			}
+
+			resolved.set(number, situation);
 		}
 	}
 
@@ -552,7 +567,8 @@ export function mapSituationNode(node: any): Disruption | null {
 		scopeType: readText(node.ScopeType),
 		validFrom: parseTriasDate(validityPeriod?.StartTime),
 		validUntil: parseTriasDate(validityPeriod?.EndTime),
-		affectedStopIds: extractAffectedStopRefs(node.Affects)
+		affectedStopIds: extractAffectedStopRefs(node.Affects),
+		affectedLineRefs: affectedLineIdentities(node.Affects)
 	};
 }
 
@@ -672,6 +688,16 @@ export function htmlToPlainText(s: string | null): string | null {
 		.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => safeCodePoint(parseInt(hex, 16)))
 		.replace(/&#(\d+);/g, (_, dec) => safeCodePoint(parseInt(dec, 10)))
 		.replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (whole, name) => NAMED_ENTITIES[name] ?? whole);
+
+	// Editorial signature. The EFA desk that types a notice prefixes it with its
+	// own initials, and across a network-wide sweep exactly six of them occur
+	// (sie, eic, kue, end, lou, AVG) — in 507 of 516 details, always at the head
+	// and never inside the text. A short parenthesised word up there is therefore a
+	// signature rather than content, and a passenger cannot do anything with it;
+	// "(Umleitung)" further along or of a longer shape stays untouched. Leading
+	// whitespace is allowed for because the markup varies: some notices start with
+	// a line break, which leaves the token off the very first index.
+	text = text.replace(/^\s*\([A-Za-z]{2,4}\)[ \t]*\n?[ \t]*/, '');
 
 	return (
 		text

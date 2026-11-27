@@ -21,6 +21,7 @@ function situation(overrides: Partial<Disruption> = {}): Disruption {
 		validFrom: new Date('2026-07-30T01:00:00.000Z'),
 		validUntil: new Date('2500-12-30T23:00:59.000Z'),
 		affectedStopIds: ['de:08211:32389'],
+		affectedLineRefs: [],
 		...overrides
 	};
 }

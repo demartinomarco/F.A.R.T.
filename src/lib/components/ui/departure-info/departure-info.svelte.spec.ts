@@ -79,6 +79,7 @@ describe('DepartureInfo', () => {
 			validFrom: new Date('2026-11-23T02:07:00.000Z'),
 			validUntil: new Date('2027-03-08T02:00:59.000Z'),
 			affectedStopIds: [],
+			affectedLineRefs: [],
 			...overrides
 		};
 	}

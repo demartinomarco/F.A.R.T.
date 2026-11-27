@@ -31,6 +31,7 @@ function situation(number: string, overrides: Partial<Disruption> = {}): Disrupt
 		validFrom: new Date('2026-11-27T08:00:00.000Z'),
 		validUntil: new Date('2026-11-28T08:00:00.000Z'),
 		affectedStopIds: [],
+		affectedLineRefs: [],
 		...overrides
 	};
 }
@@ -136,6 +137,26 @@ describe('wireToStationDepartures', () => {
 		const revived = wireToStationDepartures(toWireDepartures(original));
 
 		expect(revived).toEqual(original);
+	});
+
+	it('carries the line scope of a notice across the transport', () => {
+		// A field dropped here is invisible on the client, which is how the
+		// cancelled flag once disappeared. JSON is what actually travels.
+		const scoped = situation('KVV_SCOPED', {
+			affectedLineRefs: ['kvv:24031', 'kvv:21001']
+		});
+		const original = station([[baseDeparture({ situations: [scoped] })]]);
+		original.stationSituations = [scoped];
+
+		const revived = wireToStationDepartures(
+			JSON.parse(JSON.stringify(toWireDepartures(original))) as ReturnType<typeof toWireDepartures>
+		);
+
+		expect(revived.stationSituations[0].affectedLineRefs).toEqual(['kvv:24031', 'kvv:21001']);
+		expect(revived.platforms[0].departures[0].situations[0].affectedLineRefs).toEqual([
+			'kvv:24031',
+			'kvv:21001'
+		]);
 	});
 
 	it('revives the wire dates back into Date objects', () => {
