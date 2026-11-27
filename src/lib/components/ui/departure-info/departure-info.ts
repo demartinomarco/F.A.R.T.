@@ -79,6 +79,17 @@ const STRIKE_BAR_CLASS =
 export const cancelledStrikeClass = `${STRIKE_BAR_CLASS} h-[2px]`;
 export const plannedTimeStrikeClass = `${STRIKE_BAR_CLASS} h-px`;
 
+// A row the passenger cannot use — the ride is cancelled, or it runs past this
+// stop — recedes so the usable ones stand out. It does so by losing colour and
+// one shade of text weight, not by `opacity`: a translucent row washes its text
+// below the contrast the rest of the page guarantees (the whole board is held to
+// WCAG AAA, axe measures the faded colour, and 60% opacity of `slate-800` on
+// `slate-50` lands at 4:1). Losing saturation instead keeps every theme above
+// the bar while reading the same way at a glance.
+export const mutedRowClass = 'saturate-50';
+export const mutedTextClass = 'text-slate-700 dark:text-slate-300';
+export const runningTextClass = 'text-slate-800 dark:text-slate-100';
+
 export interface AccompanyingStatus {
 	text: string;
 	plannedTime?: string;

@@ -8,6 +8,9 @@ import {
 	cancelledTimeClass,
 	cancelledStrikeClass,
 	plannedTimeStrikeClass,
+	mutedRowClass,
+	mutedTextClass,
+	runningTextClass,
 	countdownText,
 	accompanyingStatusText
 } from './departure-info';
@@ -41,14 +44,20 @@ const rowSituations = $derived((departure.situations ?? []).filter((s) => !!s?.s
 // stronger, better-understood claim, so it wins.
 const showsNotServiced = $derived(departure.notServiced && !departure.cancelled);
 
+// A ride that is cancelled and a ride that skips this stop both mean "nothing
+// here will take you where you want to go", so both recede in exactly the same
+// way. The reason stays on the row — the struck-through time, the "does not
+// stop here" line — it is simply dimmed along with it, as one unit.
+const muted = $derived(departure.cancelled || showsNotServiced);
+
 const warningLabel = $derived(
 	rowSituations[0]?.summary || $translations.disruption.warningAriaLabel
 );
 </script>
 
 <div
-	class="flex items-start justify-between gap-3 px-1 py-2.5 transition-colors hover:bg-slate-200/30 dark:hover:bg-slate-800/40 {showsNotServiced
-		? 'opacity-60 saturate-50'
+	class="flex items-start justify-between gap-3 px-1 py-2.5 transition-colors hover:bg-slate-200/30 dark:hover:bg-slate-800/40 {muted
+		? mutedRowClass
 		: ''}"
 >
 	<!-- Left Section: Vehicle Icon, Line Badge & Destination Info -->
@@ -80,7 +89,11 @@ const warningLabel = $derived(
 		<!-- Destination Name + Status Text -->
 		<div class="flex min-w-0 flex-1 flex-col">
 			{#each departure.direction as direction, index (index)}
-				<p class="truncate text-sm leading-tight font-semibold text-slate-800 dark:text-slate-100">
+				<p
+					class="truncate text-sm leading-tight font-semibold {muted
+						? mutedTextClass
+						: runningTextClass}"
+				>
 					{direction}
 				</p>
 			{/each}
