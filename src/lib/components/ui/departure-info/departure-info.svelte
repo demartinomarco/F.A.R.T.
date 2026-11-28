@@ -8,8 +8,8 @@ import {
 	cancelledTimeClass,
 	cancelledStrikeClass,
 	plannedTimeStrikeClass,
-	mutedRowClass,
-	mutedTextClass,
+	fadedRideTextClass,
+	fadedRideIconClass,
 	runningTextClass,
 	countdownText,
 	accompanyingStatusText
@@ -46,8 +46,10 @@ const showsNotServiced = $derived(departure.notServiced && !departure.cancelled)
 
 // A ride that is cancelled and a ride that skips this stop both mean "nothing
 // here will take you where you want to go", so both recede in exactly the same
-// way. The reason stays on the row — the struck-through time, the "does not
-// stop here" line — it is simply dimmed along with it, as one unit.
+// way: the icon, the badge, the destination and the time step back as one unit.
+// The reason does not — "Cancelled" and "does not stop here" stay at full
+// strength, because on a row that recedes, the explanation is the one thing the
+// passenger still has to be able to read.
 const muted = $derived(departure.cancelled || showsNotServiced);
 
 const warningLabel = $derived(
@@ -56,22 +58,23 @@ const warningLabel = $derived(
 </script>
 
 <div
-	class="flex items-start justify-between gap-3 px-1 py-2.5 transition-colors hover:bg-slate-200/30 dark:hover:bg-slate-800/40 {muted
-		? mutedRowClass
-		: ''}"
+	data-muted={muted || undefined}
+	class="flex items-start justify-between gap-3 px-1 py-2.5 transition-colors hover:bg-slate-200/30 dark:hover:bg-slate-800/40"
 >
 	<!-- Left Section: Vehicle Icon, Line Badge & Destination Info -->
 	<div class="flex min-w-0 items-start gap-2.5">
 		<!-- Vehicle Type Indicator with 2x Badge Bubble -->
 		<div
-			class="relative flex h-7 w-5 shrink-0 items-center justify-center text-slate-600 dark:text-slate-400"
+			class="relative flex h-7 w-5 shrink-0 items-center justify-center text-slate-600 dark:text-slate-400 {muted
+				? fadedRideIconClass
+				: ''}"
 			title={isBus ? 'Bus' : `${count} Wagon Tram`}
 		>
 			{#if isBus}
 				<Bus class="h-4 w-4 opacity-60 dark:opacity-80" />
 			{:else}
 				<TramFront class="h-4 w-4 opacity-60 dark:opacity-80" />
-				{#if count > 1}
+				{#if count > 1 && !muted}
 					<span
 						class="absolute -right-1.5 -bottom-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-slate-600 px-1 text-[8px] leading-none font-bold text-white shadow-xs dark:bg-slate-400 dark:text-slate-950"
 					>
@@ -83,7 +86,7 @@ const warningLabel = $derived(
 
 		<!-- Line Badge -->
 		<div class="shrink-0">
-			<LineIcon departure={departure} />
+			<LineIcon departure={departure} muted={muted} />
 		</div>
 
 		<!-- Destination Name + Status Text -->
@@ -91,7 +94,7 @@ const warningLabel = $derived(
 			{#each departure.direction as direction, index (index)}
 				<p
 					class="truncate text-sm leading-tight font-semibold {muted
-						? mutedTextClass
+						? fadedRideTextClass
 						: runningTextClass}"
 				>
 					{direction}
@@ -180,9 +183,9 @@ const warningLabel = $derived(
 		{/if}
 
 		<p
-			class="w-14 text-right text-sm font-bold whitespace-nowrap tabular-nums {countdownColorClass(
-				departure
-			)}"
+			class="w-14 text-right text-sm font-bold whitespace-nowrap tabular-nums {muted
+				? fadedRideTextClass
+				: countdownColorClass(departure)}"
 			data-tone-color="true"
 			title={departure.cancelled ? $translations.departureInfo.cancelled : undefined}
 		>

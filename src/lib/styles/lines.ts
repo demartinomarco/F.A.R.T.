@@ -21,6 +21,103 @@ const BUS_STYLE: LineStyle = { background: '#882287', text: '#fff' };
 // its white text still reaches 4.5:1.
 const UNKNOWN_LINE_STYLE: LineStyle = { background: '#2f6fd6', text: '#fff' };
 
+// A ride that will not take anyone anywhere — cancelled, or running past this
+// stop — keeps its line colour and loses its intensity. The hue is what tells a
+// rider "your line", and a dead departure is still that line; it is the loud KVV
+// sign colour that has to step back so the rides someone could board stand out.
+//
+// Both adjustments happen in the colour rather than in a CSS filter, because a
+// `grayscale`/`saturate`/`opacity` filter changes what the rider sees without
+// changing the colours the badge contrast test reads. What is computed below is
+// what the rider sees, and the AA assertions run on exactly that.
+
+// Half the chroma survives: hue enough to still read as S5 or as the tram purple,
+// none of the intensity of a sign colour.
+const MUTED_CHROMA = 0.5;
+
+// A receded chip also has to stop glowing — on the dark board prominence *is*
+// brightness, so a drained yellow has to come down as well as come apart. 0.16 is
+// where white text still clears AA with room (5:1), and it is dark enough that
+// every line reads as a plate rather than a light source.
+const MUTED_MAX_LUMINANCE = 0.16;
+
+const GAMMA = 2.4;
+
+// sRGB <-> linear light per channel — the transform WCAG's luminance is defined on.
+function toLinear(value: number): number {
+	return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, GAMMA);
+}
+
+function toSrgb(value: number): number {
+	return value <= 0.0031308 ? value * 12.92 : 1.055 * Math.pow(value, 1 / GAMMA) - 0.055;
+}
+
+function toLinearChannels(hex: string): number[] {
+	const digits = hex.replace('#', '');
+	const expanded =
+		digits.length === 3
+			? digits
+					.split('')
+					.map((digit) => digit + digit)
+					.join('')
+			: digits;
+	return [0, 2, 4].map((offset) =>
+		toLinear(parseInt(expanded.slice(offset, offset + 2), 16) / 255)
+	);
+}
+
+function toHex(channels: number[]): string {
+	return `#${channels
+		.map((value) =>
+			Math.round(toSrgb(value) * 255)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('')}`;
+}
+
+/** WCAG relative luminance, from linear-light channels. */
+function luminance(channels: number[]): number {
+	return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+/**
+ * Pulls a colour `keep` of the way toward its own grey — every linear-light channel
+ * toward the colour's luminance. That leaves the luminance exactly where it was:
+ * WCAG's weights sum to 1, so averaging each channel toward the weighted average of
+ * all three cannot move it. Contrast ratio is a function of luminance alone, so the
+ * drain cannot cost the badge any contrast; what is left is the hue, weaker.
+ */
+function drainChroma(hex: string, keep: number): string {
+	const channels = toLinearChannels(hex);
+	const luma = luminance(channels);
+	return toHex(channels.map((value) => luma + keep * (value - luma)));
+}
+
+/**
+ * Scales a colour down to `target` luminance. The ratios between its channels are
+ * untouched, so it reads as the same colour in shade rather than another colour —
+ * and going down only ever widens the gap to light text.
+ */
+function dimTo(hex: string, target: number): string {
+	const channels = toLinearChannels(hex);
+	const factor = target / luminance(channels);
+	return toHex(channels.map((value) => value * factor));
+}
+
+/**
+ * The badge of a ride that will not come: its line's hue, drained and dimmed to a
+ * plate. A plate dimmed that way carries light text, so the text follows the plate;
+ * every entry of the palette is asserted to stay above AA in either case.
+ */
+export function mutedLineStyle(style: LineStyle): LineStyle {
+	const background = drainChroma(style.background, MUTED_CHROMA);
+	if (luminance(toLinearChannels(background)) <= MUTED_MAX_LUMINANCE) {
+		return { background, text: style.text };
+	}
+	return { background: dimTo(background, MUTED_MAX_LUMINANCE), text: '#fff' };
+}
+
 export const LINE_STYLES: Record<string, LineStyle> = {
 	S1: { background: '#008256', text: '#fff' },
 	S11: { background: '#008256', text: '#fff' },
@@ -55,7 +152,10 @@ export const LINE_STYLES: Record<string, LineStyle> = {
 
 	'1': { background: '#d61a20', text: '#fff' },
 	'2': { background: '#0072bc', text: '#fff' },
-	'3': { background: '#937138', text: '#fff' },
+	// Was #937138: 4.51:1 against its white text, the tightest entry in the palette
+	// by a wide margin, so tight that rounding a derived shade to 8 bits could push
+	// it under AA (the muted badge of this line did). Darkened within the same hue.
+	'3': { background: '#8f6d34', text: '#fff' },
 	'4': { background: '#fec210', text: SLATE_DARK },
 	'5': { background: '#15c0f2', text: SLATE_DARK },
 	'6': { background: '#80c342', text: SLATE_DARK },
@@ -77,7 +177,9 @@ export const LINE_STYLES: Record<string, LineStyle> = {
 	NL2: { background: '#0072bc', text: '#fff' }
 };
 
-export function getLineStyle(line: Departure): LineStyle {
+// A line's plate is decided by its name and its vehicle type alone — the sidebar
+// needs badges for lines it has no departure for.
+export function getLineStyle(line: Pick<Departure, 'lineName' | 'vehicleType'>): LineStyle {
 	const lineName = line.lineName;
 
 	if (isReplacementBus(lineName)) {

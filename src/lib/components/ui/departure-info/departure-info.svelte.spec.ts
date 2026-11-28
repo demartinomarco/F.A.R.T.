@@ -53,25 +53,76 @@ describe('DepartureInfo', () => {
 		await expect.element(page.getByText('Cancelled')).not.toBeInTheDocument();
 	});
 
-	it('dims a cancelled ride exactly like one that skips the stop', () => {
+	/** The destination line of a row: the first `<p>` that is not the countdown. */
+	function destinationOf(row: HTMLElement): HTMLElement {
+		const element = row.querySelector('p:not([data-tone-color])');
+		if (!(element instanceof HTMLElement)) throw new Error('row renders no destination');
+		return element;
+	}
+
+	function badgeOf(row: HTMLElement): HTMLElement {
+		const element = row.querySelector('.line-badge');
+		if (!(element instanceof HTMLElement)) throw new Error('row renders no line badge');
+		return element;
+	}
+
+	function opacityOf(element: Element | null): string {
+		if (!(element instanceof HTMLElement)) throw new Error('element is not on screen');
+		return getComputedStyle(element).opacity;
+	}
+
+	it('recedes a cancelled ride exactly like one that skips the stop', () => {
 		// "Cancelled" and "Does not stop here" both mean nothing on this row will
 		// take the passenger anywhere, so both recede identically.
 		const cancelled = rowOf(render(DepartureInfo, { departure: departure({ cancelled: true }) }));
 		const skipped = rowOf(render(DepartureInfo, { departure: departure({ notServiced: true }) }));
 
-		expect(cancelled.className).toContain('saturate-50');
-		expect(skipped.className).toBe(cancelled.className);
+		expect(cancelled.dataset.muted).toBe('true');
+		expect(destinationOf(skipped).className).toBe(destinationOf(cancelled).className);
 	});
 
-	it('recedes without turning the row translucent', () => {
-		// Contrast is measured on the colour that actually reaches the screen: a
-		// translucent row washes its own text below the WCAG ratio the board
-		// guarantees (the a11y suite checks this page at AAA), so a muted row may
-		// lose colour but never opacity.
+	it('recedes the ride but not the reason it is gone', () => {
+		// The fade is the whole point of a muted row, so the ride really is
+		// translucent here. The explanation is not: on a faded row, "Cancelled" is
+		// the one thing that still has to reach the passenger.
 		const row = rowOf(render(DepartureInfo, { departure: departure({ cancelled: true }) }));
 
-		expect(row.textContent).toBeTruthy();
-		expect(getComputedStyle(row).opacity).toBe('1');
+		expect(opacityOf(destinationOf(row))).toBe('0.6');
+		expect(opacityOf(row.querySelector('p.w-14'))).toBe('0.6');
+		expect(opacityOf(row.querySelector('span[data-tone-color]'))).toBe('1');
+	});
+
+	it('starts faded text dark enough to survive the fade', () => {
+		// Contrast is measured on the colour that reaches the screen and 60%
+		// opacity lightens toward the board: `slate-800` ends at 4.0:1 (below AA),
+		// `slate-950` at 5.3:1. Pinned so the fade can never again be a washout.
+		const row = rowOf(render(DepartureInfo, { departure: departure({ cancelled: true }) }));
+
+		expect(destinationOf(row).className).toContain('text-slate-950');
+	});
+
+	it('leaves a hint of the line colour on a ride that will not come', () => {
+		// The hue is what tells a rider "your line", and a dead departure is still
+		// that line, so the badge keeps the hue and loses the intensity. It is
+		// drained in the colour itself rather than filtered in CSS, so the palette
+		// test (lines.spec.ts) and the a11y suite's badge check read exactly what
+		// the rider sees.
+		const muted = badgeOf(
+			rowOf(render(DepartureInfo, { departure: departure({ cancelled: true }) }))
+		);
+		const running = badgeOf(rowOf(render(DepartureInfo, { departure: departure() })));
+
+		expect(running.style.backgroundColor).toBe('rgb(245, 151, 149)'); // S5
+		expect(muted.style.backgroundColor).toBe('rgb(136, 103, 103)'); // S5, plated
+		expect(muted.className).not.toMatch(/saturate|grayscale|filter|opacity/);
+	});
+
+	it('drops the wagon count from a ride nobody boards', () => {
+		const row = rowOf(
+			render(DepartureInfo, { departure: departure({ cancelled: true, wagonCount: 2 }) })
+		);
+
+		expect(row.textContent).not.toContain('2x');
 	});
 
 	it('leaves a ride that runs here at full strength', () => {
@@ -81,15 +132,9 @@ describe('DepartureInfo', () => {
 			})
 		);
 
-		expect(running.className).not.toContain('saturate-50');
-		expect(running.querySelector('p')?.className).toContain('text-slate-800');
-	});
-
-	it('steps the destination of a muted ride one shade back', () => {
-		// One shade, not an order of magnitude: the muted text still clears AAA.
-		const muted = rowOf(render(DepartureInfo, { departure: departure({ cancelled: true }) }));
-
-		expect(muted.querySelector('p')?.className).toContain('text-slate-700');
+		expect(running.dataset.muted).toBeUndefined();
+		expect(opacityOf(destinationOf(running))).toBe('1');
+		expect(destinationOf(running).className).toContain('text-slate-800');
 	});
 
 	it('draws the cancellation strike as wide as the countdown, not as wide as the column', async () => {

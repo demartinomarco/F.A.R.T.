@@ -25,6 +25,16 @@ const TONE_COLOR_SELECTOR = '[data-tone-color]';
 
 const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+// A row the passenger cannot board — the ride is cancelled or runs past this
+// stop — is deliberately translucent, and translucency has an arithmetic ceiling:
+// CSS blends an element toward its backdrop in sRGB, so at 60% not even pure
+// black exceeds 5.7:1 on the light board. AAA is out of reach for a faded row
+// there by construction, so it is held to AA instead — the same accommodation the
+// fixed KVV line colours and the semantic tones already make. Everything else on
+// the board still has to pass AAA, and the fade itself is asserted below, so the
+// exemption cannot be claimed by a row that is not faded.
+const MUTED_ROW_SELECTOR = '[data-muted]';
+
 const themes = ['light', 'dark'] as const;
 
 function hasDarkClass(htmlClass: string | null | undefined): boolean {
@@ -90,6 +100,43 @@ async function expectToneColorsMeetAA(page: Page) {
 	expect(results.violations).toEqual([]);
 }
 
+// The other half of the trade: a faded row is exempt from AAA only as long as it
+// is faded and still readable, so both halves are measured.
+async function expectMutedRowsMeetAA(page: Page) {
+	expect(await page.locator(MUTED_ROW_SELECTOR).count()).toBeGreaterThan(0);
+
+	const results = await new AxeBuilder({ page })
+		.withTags(WCAG_AA_TAGS)
+		.include(MUTED_ROW_SELECTOR)
+		.analyze();
+
+	expect(results.violations).toEqual([]);
+}
+
+async function expectMutedRowsToRecede(page: Page) {
+	const { faded, running } = await page.evaluate(() => {
+		const destinationOpacity = (row: Element) => {
+			const text = row.querySelector('p:not([data-tone-color])');
+			return text ? Number(getComputedStyle(text).opacity) : 1;
+		};
+		const mutedRows = [...document.querySelectorAll('main [data-muted]')];
+		const runningRows = mutedRows.flatMap((row) =>
+			[...(row.parentElement?.children ?? [])]
+				.filter((sibling) => !sibling.hasAttribute('data-muted'))
+				.map(destinationOpacity)
+		);
+
+		return { faded: mutedRows.map(destinationOpacity), running: runningRows };
+	});
+
+	expect(faded.length).toBeGreaterThan(0);
+	expect(running.length).toBeGreaterThan(0);
+
+	for (const opacity of faded) {
+		expect(opacity).toBeLessThan(Math.min(...running));
+	}
+}
+
 for (const theme of themes) {
 	test.describe(`Accessibility (WCAG AAA - ${theme.toUpperCase()} mode)`, () => {
 		test.beforeEach(async ({ context, page }) => {
@@ -132,12 +179,16 @@ for (const theme of themes) {
 				.exclude('.line-badge')
 				// Status/countdown tones are checked at AA below, not AAA
 				.exclude(TONE_COLOR_SELECTOR)
+				// Rides that will not come here are translucent and checked at AA below
+				.exclude(MUTED_ROW_SELECTOR)
 				.analyze();
 
 			expect(results.violations).toEqual([]);
 
 			await expectToneColorsMeetAA(page);
 			await expectLineBadgesMeetAA(page);
+			await expectMutedRowsMeetAA(page);
+			await expectMutedRowsToRecede(page);
 		});
 
 		test(`about page meets WCAG AAA standard (${theme})`, async ({ page }) => {
