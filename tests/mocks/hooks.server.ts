@@ -2,6 +2,14 @@ import type { Handle, HandleFetch } from '@sveltejs/kit';
 import { handle as originalHandle } from '../../src/hooks.server';
 import mockDepartures from '../departures.json';
 
+// ../departures.json is a captured `/api/departures` answer of the default
+// station (de:08212:89, Karlsruhe Hauptbahnhof (Vorplatz), 2026-11-28, limit
+// 20), not a hand-written one — same rule as the TRIAS captures in
+// fixtures/trias/. It has to stay a current wire payload: src/lib/kvv-trias/
+// mock-payload.spec.ts fails if the format moves on without it, because the
+// page reads a missing station name as an unknown stop and the whole mock board
+// turns into the invalid-station notice.
+
 // Mirror the production API: honor the `lines` parameter by filtering the
 // mock data to the selected lines. The client-side display filter would hide
 // the rest anyway, but this keeps the "no departures for filter" empty state

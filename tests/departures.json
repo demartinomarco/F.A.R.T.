@@ -1,214 +1,302 @@
 {
 	"ok": true,
 	"data": {
+		"stationName": "Hauptbahnhof (Vorplatz) (Karlsruhe)",
+		"cityName": "Karlsruhe",
+		"errorMessages": [],
+		"stationSituations": [],
+		"situations": [
+			{
+				"situationNumber": "100004572_KVV_ICSKVV",
+				"summary": "Karlsruhe: Bauarbeiten zwischen Weinbrennerplatz und Mathystraße",
+				"description": "Linien: 2, 5, 17, NL2",
+				"detail": "Bauarbeiten zwischen Weinbrennerplatz und Mathystraße\n\nVon Montag, 23. November 2026 (03:30 Uhr)\nbis vsl. Montag, 8. März 2027 (03:30 Uhr)\n\nist der Streckenabschnitt zwischen Weinbrennerplatz und Mathystraße aufgrund von Bauarbeiten gesperrt.\n\nDie Linien 2, 5 und 17 werden umgeleitet. Die Linie 6 verkehrt als Pendellinie zwischen Tivoli und Arbeitsagentur.\n\nDie Haltestellen Lessingstraße und Otto-Sachs-Straße können während der Bauarbeiten nicht bedient werden.\nBitte nutzen Sie stattdessen die Haltestelle Arbeitsagentur.\n\nBitte beachten Sie die geänderten Fahrwege und verlängerten Fahrzeiten",
+				"priority": 3,
+				"scopeType": "line",
+				"validFrom": "2026-11-23T02:07:00.000Z",
+				"validUntil": "2027-03-08T02:00:59.000Z",
+				"affectedStopIds": [],
+				"affectedLineRefs": ["kvv:21002", "kvv:21005", "kvv:21017", "kvv:21006"]
+			},
+			{
+				"situationNumber": "100004568_KVV_ICSKVV",
+				"summary": "Rastatt - Achern: S7/S71 entfallen zwei Wochen lang",
+				"description": "Linien: S7, S71, SEV",
+				"detail": "Rastatt – Achern: S7/S71 entfallen zwei Wochen lang\n\nLinie(n): S7, S71\n\nZeitraum: Montag 23.11. (5:00 Uhr) bis vsl. Mittwoch 09.12.2026 (22:00 Uhr)\n\nEntfall Stadtbahn: Rastatt <-> Baden-Baden <-> Bühl (Baden) <-> Achern\n\nErsatzverkehr:\n• Ersatzbusse Rastatt <-> Baden-Baden <-> Bühl (Baden)\n• Achern: Bitte RE2 nutzen\n\nGrund: DB InfraGO – Bauarbeiten\n\nSonstiges:\n• Einzelne Züge, die in Baden-Baden beginnen und enden, können verkehren\n• Bitte beachten Sie, dass auch die Züge der Linie RB44 von DB Regio betroffen sind",
+				"priority": 3,
+				"scopeType": "line",
+				"validFrom": "2026-11-23T04:00:00.000Z",
+				"validUntil": "2026-12-09T21:00:59.000Z",
+				"affectedStopIds": [],
+				"affectedLineRefs": ["kvv:22307", "kvv:40970", "kvv:22371"]
+			}
+		],
 		"platforms": [
 			{
-				"platform": { "name": "1", "type": "rail" },
+				"platform": {
+					"type": "rail",
+					"name": "22"
+				},
 				"departures": [
 					{
-						"lineName": "S11",
-						"vehicleType": "rail",
-						"direction": ["Hochstetten"],
-						"plannedTime": "2026-08-01T12:45:00.000Z",
-						"realTime": "2026-08-01T12:45:00.000Z"
-					},
-					{
-						"lineName": "S41",
-						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:50:00.000Z",
-						"realTime": "2026-08-01T12:58:00.000Z"
-					},
-					{
-						"lineName": "S52",
-						"vehicleType": "rail",
-						"direction": ["Wörth, Badepark"],
-						"plannedTime": "2026-08-01T12:55:00.000Z",
-						"realTime": null,
-						"cancelled": true
-					},
-					{
-						"lineName": "1",
+						"lineName": "2",
+						"direction": ["Wolfartsweier über Hbf (Umleitung)"],
+						"plannedTime": "2026-11-28T13:59:30.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": null
+						"realTime": null,
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": true,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
 					},
 					{
 						"lineName": "2",
+						"direction": ["Wolfartsweier über Hbf (Umleitung)"],
+						"plannedTime": "2026-11-28T14:19:30.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": "2026-08-01T12:04:00.000Z"
+						"realTime": null,
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": true,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
 					},
 					{
 						"lineName": "3",
+						"direction": ["Rintheim"],
+						"plannedTime": "2026-11-28T14:24:00.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "4",
-						"vehicleType": "tram",
-						"direction": ["Oberreut"],
-						"plannedTime": "2026-08-01T12:02:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "5",
-						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": null
+						"realTime": null,
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": true,
+						"situationRefs": []
 					},
 					{
 						"lineName": "6",
+						"direction": ["Tivoli"],
+						"plannedTime": "2026-11-28T14:26:30.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": "2026-08-01T11:58:00.000Z"
+						"realTime": null,
+						"wagonCount": 1,
+						"cancelled": true,
+						"notServiced": true,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
 					},
 					{
-						"lineName": "7",
+						"lineName": "3",
+						"direction": ["Rintheim"],
+						"plannedTime": "2026-11-28T14:14:00.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": "2026-08-01T11:58:00.000Z"
+						"realTime": "2026-11-28T14:28:00.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
 					},
 					{
-						"lineName": "8",
+						"lineName": "6",
+						"direction": ["Tivoli"],
+						"plannedTime": "2026-11-28T14:36:30.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": "2026-08-01T11:58:00.000Z"
+						"realTime": "2026-11-28T14:36:30.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
+					}
+				]
+			},
+			{
+				"platform": {
+					"type": "rail",
+					"name": "23"
+				},
+				"departures": [
+					{
+						"lineName": "3",
+						"direction": ["Daxlanden"],
+						"plannedTime": "2026-11-28T14:06:30.000Z",
+						"vehicleType": "tram",
+						"realTime": null,
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": true,
+						"situationRefs": []
 					},
 					{
-						"lineName": "9",
+						"lineName": "3",
+						"direction": ["Daxlanden"],
+						"plannedTime": "2026-11-28T14:26:30.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": "2026-08-01T11:58:00.000Z"
+						"realTime": "2026-11-28T14:26:36.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
 					},
 					{
-						"lineName": "10",
+						"lineName": "2",
+						"direction": ["Knielingen Nord über Hbf (Umleitung)"],
+						"plannedTime": "2026-11-28T14:20:00.000Z",
 						"vehicleType": "tram",
-						"direction": ["Durlach Turmberg"],
-						"plannedTime": "2026-08-01T12:00:00.000Z",
-						"realTime": "2026-08-01T11:58:00.000Z"
+						"realTime": "2026-11-28T14:33:30.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
 					},
+					{
+						"lineName": "6",
+						"direction": ["Arbeitsagentur"],
+						"plannedTime": "2026-11-28T14:33:30.000Z",
+						"vehicleType": "tram",
+						"realTime": "2026-11-28T14:33:30.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
+					},
+					{
+						"lineName": "2",
+						"direction": ["Knielingen Nord über Hbf (Umleitung)"],
+						"plannedTime": "2026-11-28T14:30:00.000Z",
+						"vehicleType": "tram",
+						"realTime": "2026-11-28T14:34:06.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": ["100004572_KVV_ICSKVV"]
+					},
+					{
+						"lineName": "3",
+						"direction": ["Rappenwört"],
+						"plannedTime": "2026-11-28T14:36:30.000Z",
+						"vehicleType": "tram",
+						"realTime": "2026-11-28T14:36:30.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
+					}
+				]
+			},
+			{
+				"platform": {
+					"type": "rail",
+					"name": "21"
+				},
+				"departures": [
 					{
 						"lineName": "S1",
+						"direction": ["Neureut Kirchfeld"],
+						"plannedTime": "2026-11-28T14:25:00.000Z",
 						"vehicleType": "rail",
-						"direction": ["Hochstetten"],
-						"plannedTime": "2026-08-01T12:05:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "S2",
-						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "S3",
-						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
-					},
-
-					{
-						"lineName": "S4",
-						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "S5",
-						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "S6",
-						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
+						"realTime": "2026-11-28T14:25:12.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
 					},
 					{
 						"lineName": "S7",
+						"direction": ["Tullastraße"],
+						"plannedTime": "2026-11-28T14:27:00.000Z",
 						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
+						"realTime": "2026-11-28T14:33:42.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": ["100004568_KVV_ICSKVV"]
 					},
 					{
-						"lineName": "S8",
+						"lineName": "S11",
+						"direction": ["Hochstetten"],
+						"plannedTime": "2026-11-28T14:35:00.000Z",
 						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
+						"realTime": "2026-11-28T14:35:36.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
+					}
+				]
+			},
+			{
+				"platform": {
+					"type": "bus",
+					"name": "B"
+				},
+				"departures": [
+					{
+						"lineName": "50",
+						"direction": ["Eugen-Geck-Straße ü. Hardecksiedlung"],
+						"plannedTime": "2026-11-28T14:27:00.000Z",
+						"vehicleType": "bus",
+						"realTime": "2026-11-28T14:27:30.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
+					}
+				]
+			},
+			{
+				"platform": {
+					"type": "rail",
+					"name": "24"
+				},
+				"departures": [
+					{
+						"lineName": "50",
+						"direction": ["Eugen-Geck-Straße ü. Hardecksiedlung"],
+						"plannedTime": "2026-11-28T14:29:00.000Z",
+						"vehicleType": "bus",
+						"realTime": "2026-11-28T14:29:30.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
 					},
 					{
-						"lineName": "S9",
+						"lineName": "S7",
+						"direction": ["Rastatt"],
+						"plannedTime": "2026-11-28T14:31:00.000Z",
 						"vehicleType": "rail",
-						"direction": ["Spöck Richard-Hecht-Schule"],
-						"plannedTime": "2026-08-01T12:08:00.000Z",
-						"realTime": null
+						"realTime": "2026-11-28T14:31:36.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": ["100004568_KVV_ICSKVV"]
 					},
+					{
+						"lineName": "S1",
+						"direction": ["Ettlingen Albgaubad"],
+						"plannedTime": "2026-11-28T14:23:00.000Z",
+						"vehicleType": "rail",
+						"realTime": "2026-11-28T14:36:00.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
+					}
+				]
+			},
+			{
+				"platform": {
+					"type": "bus",
+					"name": "A"
+				},
+				"departures": [
 					{
 						"lineName": "47",
+						"direction": ["Stupferich"],
+						"plannedTime": "2026-11-28T14:30:00.000Z",
 						"vehicleType": "bus",
-						"direction": ["Zündhütle"],
-						"plannedTime": "2026-08-01T12:10:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "222",
-						"vehicleType": "Regionalbus",
-						"direction": ["Rastatt Bahnhof"],
-						"plannedTime": "2026-08-01T12:15:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "RE 40",
-						"vehicleType": "rail",
-						"direction": ["Freudenstadt Hbf"],
-						"plannedTime": "2026-08-01T12:20:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "ICE 574",
-						"vehicleType": "rail",
-						"direction": ["Hamburg-Altona"],
-						"plannedTime": "2026-08-01T12:25:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "NJ 402",
-						"vehicleType": "rail",
-						"direction": ["Amsterdam Centraal"],
-						"plannedTime": "2026-08-01T12:30:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "TGV 9576",
-						"vehicleType": "rail",
-						"direction": ["Paris Est"],
-						"plannedTime": "2026-08-01T12:35:00.000Z",
-						"realTime": null
-					},
-					{
-						"lineName": "X99",
-						"vehicleType": "unknown",
-						"direction": ["Test Default Style"],
-						"plannedTime": "2026-08-01T12:40:00.000Z",
-						"realTime": null
+						"realTime": "2026-11-28T14:30:00.000Z",
+						"wagonCount": 1,
+						"cancelled": false,
+						"notServiced": false,
+						"situationRefs": []
 					}
 				]
 			}
