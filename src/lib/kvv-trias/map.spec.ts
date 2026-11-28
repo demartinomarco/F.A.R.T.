@@ -704,16 +704,29 @@ describe('htmlToPlainText', () => {
 
 	it('drops the editorial signature the EFA desk prefixes to its notices', () => {
 		// All six tokens the network ever uses, on both layouts: on its own line or
-		// inline before the sentence.
+		// inline before the sentence. Only the Detail field asks for this (see the
+		// option); that is where the marker was ever observed.
+		const detail = (s: string) => htmlToPlainText(s, { stripEditorialSignature: true });
+
 		for (const token of ['sie', 'eic', 'kue', 'end', 'lou', 'AVG']) {
-			expect(htmlToPlainText(`(${token})\nHaltestelle entfällt`)).toBe('Haltestelle entfällt');
-			expect(htmlToPlainText(`(${token}) Wegen Bauarbeiten entfällt die Haltestelle`)).toBe(
+			expect(detail(`(${token})\nHaltestelle entfällt`)).toBe('Haltestelle entfällt');
+			expect(detail(`(${token}) Wegen Bauarbeiten entfällt die Haltestelle`)).toBe(
 				'Wegen Bauarbeiten entfällt die Haltestelle'
 			);
 			// The operator's markup around the marker varies, and a leading <br />
 			// leaves the token off the very first index.
-			expect(htmlToPlainText(`<p><br />(${token}) <br />Bauarbeiten</p>`)).toBe('Bauarbeiten');
+			expect(detail(`<p><br />(${token}) <br />Bauarbeiten</p>`)).toBe('Bauarbeiten');
 		}
+	});
+
+	it('does not strip a leading token from a field that has no signature', () => {
+		// Summary and Description are short and their head is content: "(SEV)" there
+		// says the notice is about a rail replacement, and eating it would change
+		// what the notice claims. The strip is therefore opt-in per field.
+		expect(htmlToPlainText('(SEV) Schienenersatzverkehr zwischen Hbf und Durlach')).toBe(
+			'(SEV) Schienenersatzverkehr zwischen Hbf und Durlach'
+		);
+		expect(htmlToPlainText('(sie) Bauarbeiten', {})).toBe('(sie) Bauarbeiten');
 	});
 
 	it('leaves parenthesised text that is not a signature alone', () => {

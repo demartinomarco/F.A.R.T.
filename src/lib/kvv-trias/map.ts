@@ -568,7 +568,8 @@ export function mapSituationNode(node: any): Disruption | null {
 		situationNumber,
 		summary: htmlToPlainText(readText(node.Summary)) ?? '',
 		description: htmlToPlainText(readText(node.Description)),
-		detail: htmlToPlainText(readText(node.Detail)),
+		// Only the Detail carries the desk's signature (see htmlToPlainText).
+		detail: htmlToPlainText(readText(node.Detail), { stripEditorialSignature: true }),
 		priority: parseIntStrict(node.Priority),
 		scopeType: readText(node.ScopeType),
 		validFrom: parseTriasDate(validityPeriod?.StartTime),
@@ -677,7 +678,10 @@ const NAMED_ENTITIES: Record<string, string> = {
  * so the frontend never has to render markup from a third party. Unknown
  * entities are left as-is; malformed input degrades to the raw string.
  */
-export function htmlToPlainText(s: string | null): string | null {
+export function htmlToPlainText(
+	s: string | null,
+	options: { stripEditorialSignature?: boolean } = {}
+): string | null {
 	if (s == null) return null;
 	if (typeof s !== 'string') return null;
 
@@ -695,15 +699,23 @@ export function htmlToPlainText(s: string | null): string | null {
 		.replace(/&#(\d+);/g, (_, dec) => safeCodePoint(parseInt(dec, 10)))
 		.replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (whole, name) => NAMED_ENTITIES[name] ?? whole);
 
-	// Editorial signature. The EFA desk that types a notice prefixes it with its
-	// own initials, and across a network-wide sweep exactly six of them occur
-	// (sie, eic, kue, end, lou, AVG) — in 507 of 516 details, always at the head
-	// and never inside the text. A short parenthesised word up there is therefore a
-	// signature rather than content, and a passenger cannot do anything with it;
-	// "(Umleitung)" further along or of a longer shape stays untouched. Leading
-	// whitespace is allowed for because the markup varies: some notices start with
-	// a line break, which leaves the token off the very first index.
-	text = text.replace(/^\s*\([A-Za-z]{2,4}\)[ \t]*\n?[ \t]*/, '');
+	// Editorial signature, and only in the field it was observed in: the EFA desk
+	// that types a notice prefixes its own initials to the Detail, and across a
+	// network-wide sweep exactly six of them occur (sie, eic, kue, end, lou, AVG)
+	// — in 507 of 516 details, always at the head and never inside the text. A
+	// short parenthesised word up there is therefore a signature rather than
+	// content, and a passenger cannot do anything with it.
+	//
+	// Summary and Description are NOT run through this: they are short and their
+	// leading token is content, so the same shape there is a real claim about the
+	// disruption ("(SEV) Sperrung …") and stripping it would silently change what
+	// the notice says. "(Umleitung)" further along or of a longer shape also stays
+	// untouched. Leading whitespace is allowed for because the markup varies: some
+	// notices start with a line break, which leaves the token off the very first
+	// index.
+	if (options.stripEditorialSignature) {
+		text = text.replace(/^\s*\([A-Za-z]{2,4}\)[ \t]*\n?[ \t]*/, '');
+	}
 
 	return (
 		text
