@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-	_getDepartureKey,
-	_getPlatformKey,
+	_boardColumns,
+	_departureRows,
 	_extractLineOptions,
 	_fetchDepartures,
 	_fetchStopLines,
@@ -40,23 +40,55 @@ function makeDeparture(overrides: Partial<Departure> = {}): Departure {
 const platform = { type: PlatformType.Rail, name: '4' };
 
 describe('list keys', () => {
+	// Uniqueness keeps keyed each blocks valid; stability across a refresh is what
+	// keeps a row's component (and its open warning dialog) alive. See
+	// _boardColumns for why position may not be part of either.
 	it('keeps keys unique when identical departures reach the page', () => {
-		const departures = [makeDeparture(), makeDeparture()];
-		const keys = departures.map((departure, index) => _getDepartureKey(departure, platform, index));
+		const rows = _departureRows(makePlatform('4', [makeDeparture(), makeDeparture()]));
 
-		expect(new Set(keys).size).toBe(2);
+		expect(new Set(rows.map((row) => row.key)).size).toBe(2);
 	});
 
 	it('keeps keys unique when identical platforms reach the page', () => {
-		const platforms: PlatformDepartures[] = [
+		const columns = _boardColumns([
 			{ platform: { ...platform }, departures: [] },
 			{ platform: { ...platform }, departures: [] }
-		];
-		const keys = platforms.map((platformDepartures, index) =>
-			_getPlatformKey(platformDepartures, index)
-		);
+		]);
 
-		expect(new Set(keys).size).toBe(2);
+		expect(new Set(columns.map((column) => column.key)).size).toBe(2);
+	});
+
+	it('keeps every row on its key when an earlier one leaves the window', () => {
+		// The departure window slides as time passes: the earliest ride drops out and
+		// everything behind it moves up a position. None of those rows is a different
+		// ride, so none may change key.
+		const early = makeDeparture({ plannedTime: new Date('2026-10-30T14:10:00.000Z') });
+		const later = makeDeparture({ lineName: '6' });
+
+		const before = _departureRows(makePlatform('4', [early, later]));
+		const after = _departureRows(makePlatform('4', [later]));
+
+		expect(after.map((row) => row.key)).toEqual(before.slice(1).map((row) => row.key));
+	});
+
+	it('keeps every column on its key when an earlier one empties', () => {
+		const first = makePlatform('1', [makeDeparture()]);
+		const second = makePlatform('2', [makeDeparture({ lineName: '6' })]);
+
+		const before = _boardColumns([first, second]);
+		const after = _boardColumns([second]);
+
+		expect(after.map((column) => column.key)).toEqual(before.slice(1).map((column) => column.key));
+	});
+
+	it('keeps a delayed ride on the same key', () => {
+		// Real time moves every poll; the ride is still the same one.
+		const onTime = makeDeparture({ realTime: null });
+		const delayed = makeDeparture({ realTime: new Date('2026-10-30T14:26:00.000Z') });
+
+		expect(_departureRows(makePlatform('4', [delayed]))[0].key).toBe(
+			_departureRows(makePlatform('4', [onTime]))[0].key
+		);
 	});
 });
 

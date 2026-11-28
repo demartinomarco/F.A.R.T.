@@ -416,20 +416,64 @@ function sortPlatforms(platforms: PlatformDepartures[]): PlatformDepartures[] {
 	});
 }
 
-export function _getPlatformKey(platformDep: PlatformDepartures, index: number): string {
-	return `${platformDep.platform.type}-${platformDep.platform.name}-${index}`;
+// region Keyed-each keys
+//
+// A key has to be unique inside its list *and* stable from one poll to the next:
+// Svelte keeps a component — and whatever it holds open, like a departure's warning
+// dialog — for exactly as long as its key survives. Position must therefore not be
+// part of a row's identity. The departure window slides: the moment the earliest
+// ride leaves it, every row behind it shifts by one, so a key carrying the index
+// remounts the whole column on every such poll and closes what the passenger is
+// reading.
+//
+// Upstream does repeat one ride in a response (same line, time and destination), so
+// an occurrence counter breaks the tie instead. That costs stability only in the
+// rare case where a duplicate in front of another is the one that drops out.
+
+function occurrenceKeys(bases: string[]): string[] {
+	const seen = new Map<string, number>();
+
+	return bases.map((base) => {
+		const occurrence = (seen.get(base) ?? 0) + 1;
+		seen.set(base, occurrence);
+		return occurrence === 1 ? base : `${base}#${occurrence}`;
+	});
 }
 
-export function _getDepartureKey(
-	departure: Departure,
-	platform: PlatformDepartures['platform'],
-	index: number
-): string {
-	const time = departure.plannedTime.getTime();
+export type DepartureRow = { key: string; departure: Departure };
 
-	// Upstream TRIAS sometimes returns several entries with the same line, time
-	// and direction (e.g. duplicated StopEvents), so the index is needed to keep
-	// keyed each blocks unique. Platform is included because the same vehicle
-	// can appear on more than one platform.
-	return `${platform.type}-${platform.name}-${departure.lineName}-${time}-${departure.direction.join('-')}-${index}`;
+export type BoardColumn = {
+	key: string;
+	platformDep: PlatformDepartures;
+	rows: DepartureRow[];
+};
+
+/**
+ * The board's two list levels with their keys assigned, so a column and its rows
+ * keep their components across a refresh.
+ */
+export function _boardColumns(platforms: PlatformDepartures[]): BoardColumn[] {
+	const keys = occurrenceKeys(platforms.map((p) => `${p.platform.type}-${p.platform.name}`));
+
+	return platforms.map((platformDep, index) => ({
+		key: keys[index],
+		platformDep,
+		rows: _departureRows(platformDep)
+	}));
+}
+
+export function _departureRows(platformDep: PlatformDepartures): DepartureRow[] {
+	const base = `${platformDep.platform.type}-${platformDep.platform.name}`;
+
+	// Platform is part of every row key because the same vehicle can appear on more
+	// than one platform; a row's identity is its line, its planned time (real-time
+	// shifts must not look like a new ride) and its destination.
+	const keys = occurrenceKeys(
+		platformDep.departures.map(
+			(departure) =>
+				`${base}-${departure.lineName}-${departure.plannedTime.getTime()}-${departure.direction.join('-')}`
+		)
+	);
+
+	return platformDep.departures.map((departure, index) => ({ key: keys[index], departure }));
 }

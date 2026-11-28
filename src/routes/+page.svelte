@@ -18,8 +18,7 @@ import {
 	_boardView,
 	_serializeQuery,
 	type UiModel,
-	_getPlatformKey,
-	_getDepartureKey
+	_boardColumns
 } from './+page';
 import { LINES_PARAM, parseLinesParam, serializeLines } from '@/lines-param';
 import { LIMIT_ERROR_MESSAGE, LIMIT_PARAM, parseLimitParam, serializeLimit } from '@/limit-param';
@@ -222,6 +221,9 @@ $effect(() => {
 
 let stationName = $derived(departures?.stationName ?? '');
 let departuresToShow = $derived(_filterDepartures(departures, selectedLines, selectedPlatforms));
+// Rows paired with keys that survive a refresh, so Svelte reuses the row
+// components instead of rebuilding them and closing whatever is open in one.
+const boardColumns = $derived(_boardColumns(departuresToShow));
 // Derived rather than a flag set at toggle time, so there is no window in which
 // the template sees the new selection while `displayedLines` still holds the
 // old one: the two change in the same re-render.
@@ -412,13 +414,14 @@ function platformName(platformInfo: Platform): string {
 					<p>{$translations.page.noDepartures}</p>
 				</div>
 			{:else}
-				<!-- Only remount on station/eventType change, NOT on data refresh:
-				     otherwise open dialogs and row states get reset every 15 s. -->
+				<!-- Remounted only on a station/eventType change. Within one board the
+				     rows carry keys that survive a refresh (see _boardColumns), so the
+				     15 s poll reuses them instead of resetting open dialogs. -->
 				{#key `${stationId}-${eventType}`}
 					<div
 						class="grid w-full grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-[repeat(auto-fit,minmax(340px,1fr))]"
 					>
-						{#each departuresToShow as platformDep, platformIndex (_getPlatformKey(platformDep, platformIndex))}
+						{#each boardColumns as column (column.key)}
 							<div class="flex flex-col">
 								<!-- Platform Header with Thicker/Darker Horizontal Divider -->
 								<div
@@ -427,14 +430,14 @@ function platformName(platformInfo: Platform): string {
 									<h2
 										class="text-xs font-bold tracking-wider text-slate-800 uppercase dark:text-slate-200"
 									>
-										{platformName(platformDep.platform)}
+										{platformName(column.platformDep.platform)}
 									</h2>
 								</div>
 
 								<!-- Frameless Departures List with Thin/Light Horizontal Dividers -->
 								<div class="divide-y divide-slate-200/70 dark:divide-slate-800">
-									{#each platformDep.departures as departure, index (_getDepartureKey(departure, platformDep.platform, index))}
-										<DepartureInfo departure={departure} />
+									{#each column.rows as row (row.key)}
+										<DepartureInfo departure={row.departure} />
 									{/each}
 								</div>
 							</div>
