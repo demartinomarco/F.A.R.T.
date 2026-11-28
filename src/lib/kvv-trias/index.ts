@@ -124,12 +124,11 @@ export async function getDepartures(
 	// this filter" versus "this stop is not being served"), and showing the
 	// closure notice over a filter that merely excludes a line is both wrong and,
 	// next to the filter's own empty state, noise.
-	if (
-		lineFilter !== null &&
-		lineFilter.length > 0 &&
-		deduplicatedDepartures.length === 0 &&
-		errorMessages.length > 0
-	) {
+	//
+	// `resolveLineRefs` answers null or a non-empty list, so `!== null` already
+	// means a LineFilter went upstream. If that ever changes, skipping the probe
+	// keeps the message — the safe direction.
+	if (lineFilter !== null && deduplicatedDepartures.length === 0 && errorMessages.length > 0) {
 		if (!(await stopAnswersNothingAtAll(stationId, eventType, apiUrl))) {
 			errorMessages = [];
 		}
@@ -231,6 +230,17 @@ function groupByPlatform(mapped: MappedDeparture[]): PlatformDepartures[] {
 	return [...platforms.values()];
 }
 
+const STOP_PROBE_TTL_MS = 60_000;
+const STOP_PROBE_CACHE_MAX = 500;
+
+/** The probe's answer plus the moment it stops being trustworthy. */
+const stopProbeCache = new Map<string, { answers: boolean; until: number }>();
+
+/** Test seam: the cache outlives a single getDepartures() call by design. */
+export function _resetStopProbeCache(): void {
+	stopProbeCache.clear();
+}
+
 /**
  * Asks the same stop for departures without any line filter and answers whether
  * there is nothing to show at all.
@@ -239,8 +249,41 @@ function groupByPlatform(mapped: MappedDeparture[]): PlatformDepartures[] {
  * result. A request that fails or cannot be parsed counts as "nothing at all":
  * silencing a possibly real closure on the strength of a network hiccup would be
  * the worse mistake.
+ *
+ * The answer is cached briefly. The state that triggers the probe — a line filter
+ * that empties the board while the stop itself answers — is one a rider can leave
+ * open, and the board polls every 15 s, so without a cache that state doubles the
+ * upstream request rate indefinitely. The TTL is the stalemate between that cost
+ * and freshness: at worst a stop that closes (or reopens) behind a filter is
+ * described by yesterday's answer for a minute.
  */
 async function stopAnswersNothingAtAll(
+	stationId: string,
+	eventType: EventType,
+	apiUrl: string
+): Promise<boolean> {
+	const key = `${stationId}|${eventType}`;
+	const cached = stopProbeCache.get(key);
+	if (cached && cached.until > Date.now()) {
+		return cached.answers;
+	}
+
+	const answersNothing = await probeUnfiltered(stationId, eventType, apiUrl);
+
+	stopProbeCache.set(key, { answers: answersNothing, until: Date.now() + STOP_PROBE_TTL_MS });
+	// Station ids come from the URL, so the cache must not grow with the id space
+	// (same reasoning as the cache in src/lib/server/stop-lines.ts). Map keeps the
+	// insertion position of an updated key, so this bounds the size rather than
+	// acting as an LRU.
+	if (stopProbeCache.size > STOP_PROBE_CACHE_MAX) {
+		const oldest = stopProbeCache.keys().next();
+		if (!oldest.done) stopProbeCache.delete(oldest.value);
+	}
+
+	return answersNothing;
+}
+
+async function probeUnfiltered(
 	stationId: string,
 	eventType: EventType,
 	apiUrl: string

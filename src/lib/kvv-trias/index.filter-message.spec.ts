@@ -16,7 +16,7 @@ vi.mock('./env', () => ({
 	})
 }));
 
-import { getDepartures } from './index';
+import { getDepartures, _resetStopProbeCache } from './index';
 
 function capture(name: string): string {
 	return readFileSync(
@@ -34,6 +34,9 @@ const filtered = () => requests().filter((body) => body.includes('<LineFilter>')
 describe('a -4030 that answers a line filter', () => {
 	beforeEach(() => {
 		mocks.postXml.mockReset();
+		// The probe answer is deliberately cached across getDepartures() calls, so
+		// every test has to start from an empty one.
+		_resetStopProbeCache();
 	});
 
 	it('is not a closure notice when the stop answers without the filter', async () => {
@@ -104,5 +107,42 @@ describe('a -4030 that answers a line filter', () => {
 
 		expect(result.errorMessages).toEqual([{ code: '-4030', text: 'STOPEVENT_LOCATIONUNSERVED' }]);
 		expect(requests().length).toBe(1);
+	});
+});
+
+describe('the disambiguation probe is not repeated on every poll', () => {
+	beforeEach(() => {
+		mocks.postXml.mockReset();
+		_resetStopProbeCache();
+	});
+
+	const answersPerFilterState = (url: string, body: string) =>
+		body.includes('<LineFilter>') ? UNSERVED() : SERVED_BOARD();
+
+	const probes = () => requests().filter((body) => !body.includes('<LineFilter>'));
+
+	it('reuses the answer while it is fresh', async () => {
+		// The state that triggers the probe — a line the stop does not serve, with
+		// the filter left on — is one a rider can sit in while the board polls every
+		// 15 s, so a second poll must not spend a second probe on it.
+		mocks.postXml.mockImplementation(answersPerFilterState);
+
+		await getDepartures('de:08212:408', 'dep', 20, ['31']);
+		expect(requests()).toHaveLength(2);
+
+		await getDepartures('de:08212:408', 'dep', 20, ['31']);
+
+		expect(requests()).toHaveLength(3);
+		expect(probes()).toHaveLength(1);
+	});
+
+	it('probes each event type on its own', async () => {
+		// The departure board's answer says nothing about the arrival one.
+		mocks.postXml.mockImplementation(answersPerFilterState);
+
+		await getDepartures('de:08212:408', 'dep', 20, ['31']);
+		await getDepartures('de:08212:408', 'arr', 20, ['31']);
+
+		expect(probes()).toHaveLength(2);
 	});
 });
