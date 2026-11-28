@@ -22,6 +22,7 @@ function makeDeparture(opts: {
 	journeyRef?: string;
 	cancelled?: boolean;
 	situations?: Disruption[];
+	notServiced?: boolean;
 }): RawDeparture {
 	return {
 		lineRef: opts.lineRef,
@@ -40,7 +41,7 @@ function makeDeparture(opts: {
 			wagonCount: opts.wagonCount ?? 1,
 			cancelled: opts.cancelled ?? false,
 			situations: opts.situations ?? [],
-			notServiced: false
+			notServiced: opts.notServiced ?? false
 		}
 	};
 }
@@ -523,25 +524,26 @@ describe('mapStopEventResultToDeparture', () => {
 	});
 });
 
+function situation(number: string): Disruption {
+	return {
+		situationNumber: number,
+		summary: `summary ${number}`,
+		description: null,
+		detail: null,
+		priority: 2,
+		scopeType: 'line',
+		validFrom: null,
+		validUntil: null,
+		affectedStopIds: [],
+		affectedLineRefs: []
+	};
+}
+
 describe('mergeSituationState', () => {
 	// Wagon consolidation is the second place the same situation can arrive twice
 	// (each unit of a coupled train carries its own reference), and the merge runs
 	// across feeds too, so neither the union nor the skipped-stop flag may double
 	// up or get lost.
-	function situation(number: string): Disruption {
-		return {
-			situationNumber: number,
-			summary: `summary ${number}`,
-			description: null,
-			detail: null,
-			priority: 2,
-			scopeType: 'line',
-			validFrom: null,
-			validUntil: null,
-			affectedStopIds: [],
-			affectedLineRefs: []
-		};
-	}
 
 	it('unions the situations of both entries without duplicates', () => {
 		const target = makeDeparture({
@@ -581,6 +583,83 @@ describe('mergeSituationState', () => {
 		mergeSituationState(target, source);
 
 		expect(target.situations).toEqual([]);
+	});
+});
+
+describe('dropped duplicates keep their situation state', () => {
+	// consolidateWagons() runs two drop passes before its own merge loop: repeated
+	// StopEvents of one vehicle, and DDB mirrors of a KVV service. Each collapses
+	// one entry into another, so each has to carry the warning and the skipped-stop
+	// flag over as the cancellation already does — otherwise a ride that skips the
+	// stop, or carries a notice, silently boards as a normal one.
+	const numbersOf = (departure: { situations: Disruption[] }) =>
+		departure.situations.map((s) => s.situationNumber);
+
+	it('keeps the notice of a repeated StopEvent that is collapsed away', () => {
+		// TRIAS answers one departure twice, once with an EstimatedTime and once
+		// without; either copy may be the one carrying the reference.
+		const estimated = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe',
+			realTime: '2026-10-30T14:22:00.000Z'
+		});
+		const timetable = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe',
+			notServiced: true,
+			situations: [situation('ONLY_ON_OTHER_COPY')]
+		});
+
+		const result = consolidateWagons([estimated, timetable]);
+
+		expect(result).toHaveLength(1);
+		expect(result[0].departure.notServiced).toBe(true);
+		expect(numbersOf(result[0].departure)).toEqual(['ONLY_ON_OTHER_COPY']);
+	});
+
+	it('keeps the notice only the DDB mirror of a KVV service reported', () => {
+		const kvv = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			direction: ['Wörth Badepark']
+		});
+		const ddb = makeDeparture({
+			lineRef: 'ddb:920S5:D:H',
+			journeyRef: 'ddb:920S5:D:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			direction: ['Wörth Badepark'],
+			notServiced: true,
+			situations: [situation('DDB_ONLY')]
+		});
+
+		const result = consolidateWagons([kvv, ddb]);
+
+		expect(result).toHaveLength(1);
+		expect(result[0].departure.notServiced).toBe(true);
+		expect(numbersOf(result[0].departure)).toEqual(['DDB_ONLY']);
+	});
+
+	it('does not repeat a notice both duplicates carried', () => {
+		const kvv = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			situations: [situation('SHARED')]
+		});
+		const ddb = makeDeparture({
+			lineRef: 'ddb:920S5:D:H',
+			journeyRef: 'ddb:920S5:D:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			situations: [situation('SHARED')]
+		});
+
+		const result = consolidateWagons([kvv, ddb]);
+
+		expect(result).toHaveLength(1);
+		expect(numbersOf(result[0].departure)).toEqual(['SHARED']);
 	});
 });
 

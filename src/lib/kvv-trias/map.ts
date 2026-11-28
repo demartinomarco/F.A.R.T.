@@ -215,6 +215,11 @@ function dedupeIdenticalStopEvents(departures: InternalDeparture[]): InternalDep
 
 		existing.departure.cancelled = existing.departure.cancelled || current.departure.cancelled;
 
+		// Same policy as the cancellation: a warning or a skipped-stop flag that
+		// only this copy of the StopEvent carries still describes the ride, and
+		// dropping the copy must not drop the warning.
+		mergeSituationState(existing.departure, current.departure);
+
 		existing.departure.wagonCount = Math.max(
 			existing.departure.wagonCount,
 			current.departure.wagonCount
@@ -337,6 +342,7 @@ function removeDuplicateDbDepartures(departures: InternalDeparture[]): InternalD
 		}
 		counterpart.departure.cancelled =
 			counterpart.departure.cancelled || departure.departure.cancelled;
+		mergeSituationState(counterpart.departure, departure.departure);
 		if (
 			counterpart.platform.type === PlatformType.Unknown &&
 			departure.platform.type !== PlatformType.Unknown
@@ -721,11 +727,15 @@ function safeCodePoint(code: number): string {
 export function mergeSituationState(target: Departure, source: Departure): void {
 	target.notServiced = target.notServiced || source.notServiced;
 
-	const seen = new Set(target.situations.map((s) => s.situationNumber));
+	// A target arriving without the array is a payload from before the field
+	// existed; it still has to receive what the source carries.
+	const situations = target.situations ?? (target.situations = []);
+	const seen = new Set(situations.map((s) => s.situationNumber));
+
 	for (const situation of source.situations ?? []) {
 		if (!seen.has(situation.situationNumber)) {
 			seen.add(situation.situationNumber);
-			target.situations.push(situation);
+			situations.push(situation);
 		}
 	}
 }
