@@ -1,3 +1,4 @@
+import { formatStopDisplayName, pathForStop } from '@/stops/slug';
 import { getSearchIndex } from './indexer';
 import { haversineKm } from './geo';
 import type { GeoPoint, SearchResult, ScoredCandidate } from './types';
@@ -60,9 +61,11 @@ export async function searchStops(q: string, location?: GeoPoint): Promise<Searc
 		.slice(0, CONFIG.FINAL_LIMIT)
 		.map(({ item, distanceKm }) => ({
 			value: item.gid,
-			label: item.place_name ? `${item.stop_name} (${item.place_name})` : item.stop_name,
+			label: formatStopDisplayName(item.place_name, item.stop_name),
 			placeName: item.place_name,
 			stopName: item.stop_name,
+			slug: item.slug,
+			path: pathForStop(item.gid, item.slug),
 			distanceKm
 		}));
 }

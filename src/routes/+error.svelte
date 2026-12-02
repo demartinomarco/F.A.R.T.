@@ -14,6 +14,11 @@ import { Button } from '$lib/components/ui/button/index.js';
 const isHome = $derived(page.url.pathname === resolve('/'));
 </script>
 
+<svelte:head>
+	<title>{$translations.error.title} | F.A.R.T.</title>
+	<meta name="robots" content="noindex,follow" />
+</svelte:head>
+
 <div
 	class="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[#a8082e] px-4 py-3 shadow-sm"
 >

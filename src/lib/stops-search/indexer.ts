@@ -1,5 +1,6 @@
 import uFuzzy from '@leeoniya/ufuzzy';
 import stopsCsvUrl from '$lib/assets/kvv_stops.csv?url';
+import { assignStopSlugs } from '@/stops/slug';
 import type { StopRow } from './types';
 
 export type SearchIndex = {
@@ -14,7 +15,7 @@ function parseStopsCsv(csv: string): StopRow[] {
 	const [header, ...lines] = csv.trim().split(/\r?\n/);
 	const keys = header.split(';');
 
-	return lines.map((line) => {
+	const stops = lines.map((line) => {
 		const cols = line.split(';');
 		const row = Object.fromEntries(keys.map((k, i) => [k, cols[i] ?? '']));
 		return {
@@ -25,6 +26,12 @@ function parseStopsCsv(csv: string): StopRow[] {
 			lat: Number(row.lat)
 		};
 	});
+
+	// Same assignment as the server route, including the collision suffix, so a
+	// search result always links to the URL the server serves.
+	const slugs = assignStopSlugs(stops);
+
+	return stops.map((stop) => ({ ...stop, slug: slugs.get(stop.gid) ?? stop.gid }));
 }
 
 /**
