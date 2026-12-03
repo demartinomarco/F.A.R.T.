@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { consolidateWagons, mapStopEventResultToDeparture } from './map';
-import { PlatformType } from './types';
+import {
+	consolidateWagons,
+	htmlToPlainText,
+	mapStopEventResultToDeparture,
+	mergeSituationState
+} from './map';
+import { PlatformType, type Disruption } from './types';
 
 type RawDeparture = Parameters<typeof consolidateWagons>[0][number];
 
@@ -16,6 +21,8 @@ function makeDeparture(opts: {
 	wagonCount?: number;
 	journeyRef?: string;
 	cancelled?: boolean;
+	situations?: Disruption[];
+	notServiced?: boolean;
 }): RawDeparture {
 	return {
 		lineRef: opts.lineRef,
@@ -32,7 +39,9 @@ function makeDeparture(opts: {
 			realTime: opts.realTime ? new Date(opts.realTime) : null,
 			vehicleType: 'rail',
 			wagonCount: opts.wagonCount ?? 1,
-			cancelled: opts.cancelled ?? false
+			cancelled: opts.cancelled ?? false,
+			situations: opts.situations ?? [],
+			notServiced: opts.notServiced ?? false
 		}
 	};
 }
@@ -512,5 +521,229 @@ describe('mapStopEventResultToDeparture', () => {
 		expect(result).toHaveLength(1);
 		expect(result[0].platform).toEqual({ type: PlatformType.Rail, name: '1B' });
 		expect(result[0].departure.realTime?.toISOString()).toBe('2026-10-31T12:31:12.000Z');
+	});
+});
+
+function situation(number: string): Disruption {
+	return {
+		situationNumber: number,
+		summary: `summary ${number}`,
+		description: null,
+		detail: null,
+		priority: 2,
+		scopeType: 'line',
+		validFrom: null,
+		validUntil: null,
+		affectedStopIds: [],
+		affectedLineRefs: []
+	};
+}
+
+describe('mergeSituationState', () => {
+	// Wagon consolidation is the second place the same situation can arrive twice
+	// (each unit of a coupled train carries its own reference), and the merge runs
+	// across feeds too, so neither the union nor the skipped-stop flag may double
+	// up or get lost.
+
+	it('unions the situations of both entries without duplicates', () => {
+		const target = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			situations: [situation('A'), situation('SHARED')]
+		}).departure;
+		const source = makeDeparture({
+			lineRef: 'ddb:920S5:D:H',
+			situations: [situation('SHARED'), situation('B')]
+		}).departure;
+
+		mergeSituationState(target, source);
+
+		expect(target.situations.map((s) => s.situationNumber)).toEqual(['A', 'SHARED', 'B']);
+	});
+
+	it('lets "not serviced" win when either entry is flagged', () => {
+		const a = makeDeparture({ lineRef: 'kvv:22305:E:H' }).departure;
+		const b = makeDeparture({ lineRef: 'ddb:920S5:D:H' }).departure;
+		b.notServiced = true;
+
+		mergeSituationState(a, b);
+		expect(a.notServiced).toBe(true);
+
+		const c = makeDeparture({ lineRef: 'kvv:22305:E:H' }).departure;
+		c.notServiced = true;
+		const d = makeDeparture({ lineRef: 'ddb:920S5:D:H' }).departure;
+
+		mergeSituationState(c, d);
+		expect(c.notServiced).toBe(true);
+	});
+
+	it('does not invent a situation for an entry that has none', () => {
+		const target = makeDeparture({ lineRef: 'kvv:22305:E:H' }).departure;
+		const source = makeDeparture({ lineRef: 'ddb:920S5:D:H' }).departure;
+
+		mergeSituationState(target, source);
+
+		expect(target.situations).toEqual([]);
+	});
+});
+
+describe('dropped duplicates keep their situation state', () => {
+	// consolidateWagons() runs two drop passes before its own merge loop: repeated
+	// StopEvents of one vehicle, and DDB mirrors of a KVV service. Each collapses
+	// one entry into another, so each has to carry the warning and the skipped-stop
+	// flag over as the cancellation already does — otherwise a ride that skips the
+	// stop, or carries a notice, silently boards as a normal one.
+	const numbersOf = (departure: { situations: Disruption[] }) =>
+		departure.situations.map((s) => s.situationNumber);
+
+	it('keeps the notice of a repeated StopEvent that is collapsed away', () => {
+		// TRIAS answers one departure twice, once with an EstimatedTime and once
+		// without; either copy may be the one carrying the reference.
+		const estimated = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe',
+			realTime: '2026-10-30T14:22:00.000Z'
+		});
+		const timetable = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe',
+			notServiced: true,
+			situations: [situation('ONLY_ON_OTHER_COPY')]
+		});
+
+		const result = consolidateWagons([estimated, timetable]);
+
+		expect(result).toHaveLength(1);
+		expect(result[0].departure.notServiced).toBe(true);
+		expect(numbersOf(result[0].departure)).toEqual(['ONLY_ON_OTHER_COPY']);
+	});
+
+	it('keeps the notice only the DDB mirror of a KVV service reported', () => {
+		const kvv = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			direction: ['Wörth Badepark']
+		});
+		const ddb = makeDeparture({
+			lineRef: 'ddb:920S5:D:H',
+			journeyRef: 'ddb:920S5:D:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			direction: ['Wörth Badepark'],
+			notServiced: true,
+			situations: [situation('DDB_ONLY')]
+		});
+
+		const result = consolidateWagons([kvv, ddb]);
+
+		expect(result).toHaveLength(1);
+		expect(result[0].departure.notServiced).toBe(true);
+		expect(numbersOf(result[0].departure)).toEqual(['DDB_ONLY']);
+	});
+
+	it('does not repeat a notice both duplicates carried', () => {
+		const kvv = makeDeparture({
+			lineRef: 'kvv:22305:E:H',
+			journeyRef: 'kvv:22305:E:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			situations: [situation('SHARED')]
+		});
+		const ddb = makeDeparture({
+			lineRef: 'ddb:920S5:D:H',
+			journeyRef: 'ddb:920S5:D:H:j1',
+			origin: 'Karlsruhe Hauptbahnhof',
+			situations: [situation('SHARED')]
+		});
+
+		const result = consolidateWagons([kvv, ddb]);
+
+		expect(result).toHaveLength(1);
+		expect(numbersOf(result[0].departure)).toEqual(['SHARED']);
+	});
+});
+
+describe('htmlToPlainText', () => {
+	// Situation text is operator HTML. The row dialog and the banner render it as
+	// plain text, so anything left over from the conversion shows up verbatim.
+	it('decodes the typographic quotes the feed spells stop names with', () => {
+		// Observed shape: Ersatzhaltestelle &bdquo;Dreherstraße&ldquo; — with these
+		// four missing, the entity text lands on screen.
+		expect(htmlToPlainText('&bdquo;Zentrum&ldquo; und &sbquo;Nord&lsquo;')).toBe(
+			'„Zentrum“ und ‚Nord‘'
+		);
+		expect(htmlToPlainText('&rdquo;end&rsquo;')).toBe('”end’');
+	});
+
+	it('decodes umlauts and leaves unknown entities alone', () => {
+		expect(htmlToPlainText('Haltestelle Gr&ouml;tz &amp; S&uuml;d')).toBe(
+			'Haltestelle Grötz & Süd'
+		);
+		// Guessing at an unknown name would be worse than showing it as sent.
+		expect(htmlToPlainText('&fjor;')).toBe('&fjor;');
+	});
+
+	it("keeps the operator's line structure and drops the markup", () => {
+		const text = htmlToPlainText(
+			'<p>Linie 55: Umleitung<br /> wegen Sperrung <span style="color: #c30a37;">der Gartenstraße</span></p><ul><li>Haltestelle entfällt</li></ul>'
+		);
+
+		// One newline per break or closed block, no tags, no inline styles, and a
+		// list item becomes a bullet.
+		expect(text).toBe(
+			'Linie 55: Umleitung\nwegen Sperrung der Gartenstraße\n• Haltestelle entfällt'
+		);
+		expect(text).not.toMatch(/</);
+	});
+
+	it('decodes numeric entities and collapses blank lines', () => {
+		// 8222/8220 are the decimal form of the German quotes, 252 of ü.
+		expect(htmlToPlainText('&#8222;S&#8220; &#252;ber &#928;')).toBe('„S“ über Π');
+		expect(htmlToPlainText('<p>a</p>\n\n\n\n<p>b</p>')).toBe('a\n\nb');
+	});
+
+	it('drops the editorial signature the EFA desk prefixes to its notices', () => {
+		// All six tokens the network ever uses, on both layouts: on its own line or
+		// inline before the sentence. Only the Detail field asks for this (see the
+		// option); that is where the marker was ever observed.
+		const detail = (s: string) => htmlToPlainText(s, { stripEditorialSignature: true });
+
+		for (const token of ['sie', 'eic', 'kue', 'end', 'lou', 'AVG']) {
+			expect(detail(`(${token})\nHaltestelle entfällt`)).toBe('Haltestelle entfällt');
+			expect(detail(`(${token}) Wegen Bauarbeiten entfällt die Haltestelle`)).toBe(
+				'Wegen Bauarbeiten entfällt die Haltestelle'
+			);
+			// The operator's markup around the marker varies, and a leading <br />
+			// leaves the token off the very first index.
+			expect(detail(`<p><br />(${token}) <br />Bauarbeiten</p>`)).toBe('Bauarbeiten');
+		}
+	});
+
+	it('does not strip a leading token from a field that has no signature', () => {
+		// Summary and Description are short and their head is content: "(SEV)" there
+		// says the notice is about a rail replacement, and eating it would change
+		// what the notice claims. The strip is therefore opt-in per field.
+		expect(htmlToPlainText('(SEV) Schienenersatzverkehr zwischen Hbf und Durlach')).toBe(
+			'(SEV) Schienenersatzverkehr zwischen Hbf und Durlach'
+		);
+		expect(htmlToPlainText('(sie) Bauarbeiten', {})).toBe('(sie) Bauarbeiten');
+	});
+
+	it('leaves parenthesised text that is not a signature alone', () => {
+		// Only a short token at the very head is a desk marker; content stays, even
+		// where it looks similar.
+		expect(htmlToPlainText('(Umleitung) über Durlach')).toBe('(Umleitung) über Durlach');
+		expect(htmlToPlainText('Haltestelle (temporär) entfällt')).toBe(
+			'Haltestelle (temporär) entfällt'
+		);
+		expect(htmlToPlainText('(11. Dezember) geänderte Abfahrtszeiten')).toBe(
+			'(11. Dezember) geänderte Abfahrtszeiten'
+		);
+	});
+
+	it('returns null for no text and for input that is not a string', () => {
+		expect(htmlToPlainText(null)).toBeNull();
+		expect(htmlToPlainText('   ')).toBeNull();
+		expect(htmlToPlainText({} as unknown as string)).toBeNull();
 	});
 });

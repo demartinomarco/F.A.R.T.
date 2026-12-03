@@ -11,6 +11,7 @@ import type {
 	Departure,
 	LineOption
 } from '@/kvv-trias/types';
+import { wireToStationDepartures, type WireStationDepartures } from '@/kvv-trias/wire';
 
 const DEFAULT_STATION = 'de:08212:89';
 
@@ -125,9 +126,9 @@ export async function _fetchDepartures(
 			return errorModel(stationId, eventType, 'BAD_RESPONSE', strings.error.invalidServerResponse);
 		}
 
-		if (isApiEnvelope<StationDepartures>(json)) {
+		if (isApiEnvelope<WireStationDepartures>(json)) {
 			if (json.ok) {
-				return { stationId, eventType, item: reviveDates(json.data), error: null };
+				return { stationId, eventType, item: wireToStationDepartures(json.data), error: null };
 			}
 			return { stationId, eventType, item: null, error: json.error };
 		}
@@ -141,17 +142,6 @@ export async function _fetchDepartures(
 	} catch {
 		return errorModel(stationId, eventType, 'NETWORK', get(translations).error.noConnectionShort);
 	}
-}
-
-function reviveDates(data: StationDepartures): StationDepartures {
-	for (const platform of data.platforms) {
-		for (const departure of platform.departures) {
-			departure.plannedTime = new Date(departure.plannedTime);
-			departure.realTime = departure.realTime ? new Date(departure.realTime) : null;
-		}
-	}
-
-	return data;
 }
 
 export function _extractPlatformNames(departures: StationDepartures | null): string[] {
@@ -379,6 +369,12 @@ export type BoardView =
 	| 'unknownStation'
 	| 'emptyFiltered'
 	| 'emptyStop'
+	// A machine message says the stop itself answers nothing (code -4030 without
+	// any line filter behind it). The banner above the board carries that copy, so
+	// the board area adds no empty-state line on top of it — with a line filter
+	// active, "no departures match this filter" would contradict "not being
+	// served" while both are about the same empty list.
+	| 'stopUnserviced'
 	| 'board';
 
 export function _boardView(state: {
@@ -389,6 +385,8 @@ export function _boardView(state: {
 	// selection than the one the sidebar currently holds.
 	awaitingSelection: boolean;
 	hasFilter: boolean;
+	// True when the response carries a machine message about the stop as a whole.
+	hasStopWideMessage: boolean;
 }): BoardView {
 	if (state.error) return 'error';
 	if (!state.departures) return 'loading';
@@ -396,6 +394,7 @@ export function _boardView(state: {
 	if (state.shownCount > 0) return 'board';
 
 	if (state.awaitingSelection) return 'loadingSelection';
+	if (state.hasStopWideMessage) return 'stopUnserviced';
 	return state.hasFilter ? 'emptyFiltered' : 'emptyStop';
 }
 
@@ -417,20 +416,64 @@ function sortPlatforms(platforms: PlatformDepartures[]): PlatformDepartures[] {
 	});
 }
 
-export function _getPlatformKey(platformDep: PlatformDepartures, index: number): string {
-	return `${platformDep.platform.type}-${platformDep.platform.name}-${index}`;
+// region Keyed-each keys
+//
+// A key has to be unique inside its list *and* stable from one poll to the next:
+// Svelte keeps a component — and whatever it holds open, like a departure's warning
+// dialog — for exactly as long as its key survives. Position must therefore not be
+// part of a row's identity. The departure window slides: the moment the earliest
+// ride leaves it, every row behind it shifts by one, so a key carrying the index
+// remounts the whole column on every such poll and closes what the passenger is
+// reading.
+//
+// Upstream does repeat one ride in a response (same line, time and destination), so
+// an occurrence counter breaks the tie instead. That costs stability only in the
+// rare case where a duplicate in front of another is the one that drops out.
+
+function occurrenceKeys(bases: string[]): string[] {
+	const seen = new Map<string, number>();
+
+	return bases.map((base) => {
+		const occurrence = (seen.get(base) ?? 0) + 1;
+		seen.set(base, occurrence);
+		return occurrence === 1 ? base : `${base}#${occurrence}`;
+	});
 }
 
-export function _getDepartureKey(
-	departure: Departure,
-	platform: PlatformDepartures['platform'],
-	index: number
-): string {
-	const time = departure.plannedTime.getTime();
+export type DepartureRow = { key: string; departure: Departure };
 
-	// Upstream TRIAS sometimes returns several entries with the same line, time
-	// and direction (e.g. duplicated StopEvents), so the index is needed to keep
-	// keyed each blocks unique. Platform is included because the same vehicle
-	// can appear on more than one platform.
-	return `${platform.type}-${platform.name}-${departure.lineName}-${time}-${departure.direction.join('-')}-${index}`;
+export type BoardColumn = {
+	key: string;
+	platformDep: PlatformDepartures;
+	rows: DepartureRow[];
+};
+
+/**
+ * The board's two list levels with their keys assigned, so a column and its rows
+ * keep their components across a refresh.
+ */
+export function _boardColumns(platforms: PlatformDepartures[]): BoardColumn[] {
+	const keys = occurrenceKeys(platforms.map((p) => `${p.platform.type}-${p.platform.name}`));
+
+	return platforms.map((platformDep, index) => ({
+		key: keys[index],
+		platformDep,
+		rows: _departureRows(platformDep)
+	}));
+}
+
+export function _departureRows(platformDep: PlatformDepartures): DepartureRow[] {
+	const base = `${platformDep.platform.type}-${platformDep.platform.name}`;
+
+	// Platform is part of every row key because the same vehicle can appear on more
+	// than one platform; a row's identity is its line, its planned time (real-time
+	// shifts must not look like a new ride) and its destination.
+	const keys = occurrenceKeys(
+		platformDep.departures.map(
+			(departure) =>
+				`${base}-${departure.lineName}-${departure.plannedTime.getTime()}-${departure.direction.join('-')}`
+		)
+	);
+
+	return platformDep.departures.map((departure, index) => ({ key: keys[index], departure }));
 }

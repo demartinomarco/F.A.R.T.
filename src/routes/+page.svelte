@@ -6,6 +6,7 @@ import { page } from '$app/state';
 import { resolve } from '$app/paths';
 import type { PageProps } from './$types';
 import DepartureInfo from '@/components/ui/departure-info/departure-info.svelte';
+import DisruptionBanner from '@/components/ui/disruption-banner/disruption-banner.svelte';
 import {
 	_extractPlatformNames,
 	_extractLineOptions,
@@ -17,8 +18,7 @@ import {
 	_boardView,
 	_serializeQuery,
 	type UiModel,
-	_getPlatformKey,
-	_getDepartureKey
+	_boardColumns
 } from './+page';
 import { LINES_PARAM, parseLinesParam, serializeLines } from '@/lines-param';
 import { LIMIT_ERROR_MESSAGE, LIMIT_PARAM, parseLimitParam, serializeLimit } from '@/limit-param';
@@ -32,6 +32,7 @@ import {
 	type Platform,
 	type StationDepartures
 } from '@/kvv-trias/types';
+import { getStationBanner } from '@/kvv-trias/disruptions';
 
 const { data }: PageProps = $props();
 
@@ -220,18 +221,26 @@ $effect(() => {
 
 let stationName = $derived(departures?.stationName ?? '');
 let departuresToShow = $derived(_filterDepartures(departures, selectedLines, selectedPlatforms));
+// Rows paired with keys that survive a refresh, so Svelte reuses the row
+// components instead of rebuilding them and closing whatever is open in one.
+const boardColumns = $derived(_boardColumns(departuresToShow));
 // Derived rather than a flag set at toggle time, so there is no window in which
 // the template sees the new selection while `displayedLines` still holds the
 // old one: the two change in the same re-render.
 const awaitingSelection = $derived(displayedLines !== serializeLines(selectedLines));
 const hasFilter = $derived(selectedLines.length > 0 || selectedPlatforms.length > 0);
+// Station-level disruption (closed stop, construction work, ...) for the banner
+// above the board. Independent of the line/platform filters: a stop that is not
+// being served says so whether or not a filter is on.
+const banner = $derived(getStationBanner(departures));
 const view = $derived(
 	_boardView({
 		error,
 		departures,
 		shownCount: departuresToShow.length,
 		awaitingSelection,
-		hasFilter
+		hasFilter,
+		hasStopWideMessage: banner.messages.length > 0
 	})
 );
 const platformNames = $derived(stationPlatforms);
@@ -368,6 +377,9 @@ function platformName(platformInfo: Platform): string {
 
 		<!-- Departure Display Area -->
 		<div class="w-full p-4 sm:p-6">
+			<!-- Station-level disruptions (closed stop, construction work, ...) -->
+			<DisruptionBanner banner={banner} />
+
 			{#if view === 'error'}
 				<div
 					class="rounded-md bg-red-50 p-3 text-center text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300"
@@ -389,6 +401,10 @@ function platformName(platformInfo: Platform): string {
 				<div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
 					<p>{interpolate($translations.error.unknownStation, { stationId })}</p>
 				</div>
+			{:else if view === 'stopUnserviced'}
+				<!-- Nothing to say here: the banner above already tells the passenger
+				     that the stop is not being served, and an empty-state line under it
+				     would contradict that. -->
 			{:else if view === 'emptyFiltered'}
 				<div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
 					<p>{$translations.page.noDeparturesForFilter}</p>
@@ -398,11 +414,14 @@ function platformName(platformInfo: Platform): string {
 					<p>{$translations.page.noDepartures}</p>
 				</div>
 			{:else}
-				{#key departuresToShow}
+				<!-- Remounted only on a station/eventType change. Within one board the
+				     rows carry keys that survive a refresh (see _boardColumns), so the
+				     15 s poll reuses them instead of resetting open dialogs. -->
+				{#key `${stationId}-${eventType}`}
 					<div
 						class="grid w-full grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-[repeat(auto-fit,minmax(340px,1fr))]"
 					>
-						{#each departuresToShow as platformDep, platformIndex (_getPlatformKey(platformDep, platformIndex))}
+						{#each boardColumns as column (column.key)}
 							<div class="flex flex-col">
 								<!-- Platform Header with Thicker/Darker Horizontal Divider -->
 								<div
@@ -411,14 +430,14 @@ function platformName(platformInfo: Platform): string {
 									<h2
 										class="text-xs font-bold tracking-wider text-slate-800 uppercase dark:text-slate-200"
 									>
-										{platformName(platformDep.platform)}
+										{platformName(column.platformDep.platform)}
 									</h2>
 								</div>
 
 								<!-- Frameless Departures List with Thin/Light Horizontal Dividers -->
 								<div class="divide-y divide-slate-200/70 dark:divide-slate-800">
-									{#each platformDep.departures as departure, index (_getDepartureKey(departure, platformDep.platform, index))}
-										<DepartureInfo departure={departure} />
+									{#each column.rows as row (row.key)}
+										<DepartureInfo departure={row.departure} />
 									{/each}
 								</div>
 							</div>

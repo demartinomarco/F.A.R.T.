@@ -1,6 +1,8 @@
-import type { Departure, Platform } from './types';
+import type { Departure, Disruption, Platform, StationMessage } from './types';
 import { PlatformType } from './types';
 import { utcIsoToBerlinDate } from './time';
+import { collectNodes } from './parse';
+import { affectedLineIdentities, lineIdentity } from './line-ref';
 
 export type MappedDeparture = {
 	platform: Platform;
@@ -13,7 +15,10 @@ type InternalDeparture = MappedDeparture & {
 	journeyRef?: string | null;
 };
 
-export function mapStopEventResultToDeparture(r: any): InternalDeparture | null {
+export function mapStopEventResultToDeparture(
+	r: any,
+	situationsByNumber: Map<string, Disruption> = new Map()
+): InternalDeparture | null {
 	const stopEvent = r?.StopEvent;
 	const callAtStop = stopEvent?.ThisCall?.CallAtStop;
 
@@ -31,8 +36,10 @@ export function mapStopEventResultToDeparture(r: any): InternalDeparture | null 
 	const service = stopEvent?.Service;
 	const direction = readText(service?.DestinationText);
 
+	const lineRef = readText(service?.LineRef) ?? '';
+
 	return {
-		lineRef: service?.LineRef ?? '',
+		lineRef,
 		origin: readText(service?.OriginText),
 		journeyRef: readText(service?.JourneyRef),
 		platform: extractPlatform(readText(callAtStop?.PlannedBay)),
@@ -43,9 +50,58 @@ export function mapStopEventResultToDeparture(r: any): InternalDeparture | null 
 			plannedTime,
 			realTime,
 			wagonCount: 1,
-			cancelled: readBoolean(service?.Cancelled)
+			cancelled: readBoolean(service?.Cancelled),
+			situations: resolveSituationRefs(
+				[callAtStop?.SituationFullRef, service?.SituationFullRef],
+				situationsByNumber,
+				lineRef
+			),
+			notServiced: isFlagTrue(callAtStop?.NotServicedStop)
 		}
 	};
+}
+
+/**
+ * Resolves SituationFullRef nodes ({ParticipantRef, SituationNumber}) against the
+ * delivered situation map. Refs may come from CallAtStop, Service or both, singly
+ * or repeated; unknown/unresolvable refs are skipped silently.
+ */
+function resolveSituationRefs(
+	refNodes: unknown,
+	situationsByNumber: Map<string, Disruption>,
+	lineRef: string
+): Disruption[] {
+	const resolved = new Map<string, Disruption>();
+	const ownLine = lineIdentity(lineRef);
+
+	for (const group of collectNodes(refNodes)) {
+		for (const ref of collectNodes(group)) {
+			const number = readText((ref as any)?.SituationNumber);
+			if (!number) continue;
+
+			const situation = situationsByNumber.get(number);
+			// Dedupe: the same situation is usually referenced by both wagons of
+			// a multiple-unit and by Service *and* CallAtStop.
+			if (!situation || resolved.has(number)) continue;
+			// The provider hangs a stop's notices on every call at that stop, so a
+			// reference alone does not mean the notice concerns this ride: at Waldstadt
+			// Zentrum the 20 tram departures of line 4 all reference the notice that
+			// restricts itself to lines 1 and 31. A departure of a line the notice does
+			// not name must not warn about it. Without a LineRef on the departure there
+			// is nothing to rule it out, so the notice stays (fail-open).
+			if (ownLine && situation.affectedLineRefs.length > 0) {
+				if (!situation.affectedLineRefs.includes(ownLine)) continue;
+			}
+
+			resolved.set(number, situation);
+		}
+	}
+
+	return [...resolved.values()];
+}
+
+function isFlagTrue(v: unknown): boolean {
+	return v === true || v === 'true' || v === 1 || v === '1';
 }
 
 function extractVehicleType(service: any): string {
@@ -88,6 +144,8 @@ export function consolidateWagons(departures: InternalDeparture[]): MappedDepart
 			(group.wagonsByProvider.get(provider) ?? 0) + current.departure.wagonCount
 		);
 		existing.departure.wagonCount = Math.max(...group.wagonsByProvider.values());
+
+		mergeSituationState(existing.departure, current.departure);
 
 		// Prefer non-null realTime
 		if (!existing.departure.realTime && current.departure.realTime) {
@@ -157,6 +215,11 @@ function dedupeIdenticalStopEvents(departures: InternalDeparture[]): InternalDep
 
 		existing.departure.cancelled = existing.departure.cancelled || current.departure.cancelled;
 
+		// Same policy as the cancellation: a warning or a skipped-stop flag that
+		// only this copy of the StopEvent carries still describes the ride, and
+		// dropping the copy must not drop the warning.
+		mergeSituationState(existing.departure, current.departure);
+
 		existing.departure.wagonCount = Math.max(
 			existing.departure.wagonCount,
 			current.departure.wagonCount
@@ -202,7 +265,8 @@ function cloneDeparture(departure: InternalDeparture): InternalDeparture {
 		platform: { ...departure.platform },
 		departure: {
 			...departure.departure,
-			direction: [...departure.departure.direction]
+			direction: [...departure.departure.direction],
+			situations: [...(departure.departure.situations ?? [])]
 		}
 	};
 }
@@ -278,6 +342,7 @@ function removeDuplicateDbDepartures(departures: InternalDeparture[]): InternalD
 		}
 		counterpart.departure.cancelled =
 			counterpart.departure.cancelled || departure.departure.cancelled;
+		mergeSituationState(counterpart.departure, departure.departure);
 		if (
 			counterpart.platform.type === PlatformType.Unknown &&
 			departure.platform.type !== PlatformType.Unknown
@@ -484,4 +549,205 @@ function extractLineName(service: any): string {
 	}
 
 	return '';
+}
+
+// ---------------------------------------------------------------------------
+// Situations (warnings / info messages) and ErrorMessages
+// ---------------------------------------------------------------------------
+
+export function mapSituationNode(node: any): Disruption | null {
+	if (!node || typeof node !== 'object') return null;
+
+	const situationNumber = readText(node.SituationNumber);
+	if (!situationNumber) return null; // unusable without an identity
+
+	const validityPeriod = collectNodes(node.ValidityPeriod)[0] as
+		{ StartTime?: unknown; EndTime?: unknown } | undefined;
+
+	return {
+		situationNumber,
+		summary: htmlToPlainText(readText(node.Summary)) ?? '',
+		description: htmlToPlainText(readText(node.Description)),
+		// Only the Detail carries the desk's signature (see htmlToPlainText).
+		detail: htmlToPlainText(readText(node.Detail), { stripEditorialSignature: true }),
+		priority: parseIntStrict(node.Priority),
+		scopeType: readText(node.ScopeType),
+		validFrom: parseTriasDate(validityPeriod?.StartTime),
+		validUntil: parseTriasDate(validityPeriod?.EndTime),
+		affectedStopIds: extractAffectedStopRefs(node.Affects),
+		affectedLineRefs: affectedLineIdentities(node.Affects)
+	};
+}
+
+export function mapErrorMessageNode(node: any): StationMessage | null {
+	if (!node || typeof node !== 'object') return null;
+
+	const text = readText(node.Text);
+	if (!text) return null;
+
+	return {
+		code: readText(node.Code) ?? '',
+		text
+	};
+}
+
+function extractAffectedStopRefs(affects: unknown): string[] {
+	const ids: string[] = [];
+
+	for (const affect of collectNodes(affects)) {
+		for (const stopPoints of collectNodes((affect as any)?.StopPoints)) {
+			for (const affected of collectNodes((stopPoints as any)?.AffectedStopPoint)) {
+				const ref = readText((affected as any)?.StopPointRef);
+				if (ref && !ids.includes(ref)) ids.push(ref);
+			}
+		}
+	}
+
+	return ids;
+}
+
+/** TRIAS dates can be ISO strings or epoch values; both are tolerated. */
+function parseTriasDate(v: unknown): Date | null {
+	if (typeof v === 'number') {
+		const d = new Date(v);
+		return Number.isNaN(d.getTime()) ? null : d;
+	}
+
+	if (typeof v !== 'string' || v === '') return null;
+
+	return utcIsoToBerlinDate(v);
+}
+
+function parseIntStrict(v: unknown): number | null {
+	const n = typeof v === 'number' ? v : Number.parseInt(String(v), 10);
+	return Number.isFinite(n) ? n : null;
+}
+
+// ---------------------------------------------------------------------------
+// Operator HTML -> safe plain text
+// ---------------------------------------------------------------------------
+
+// Entities the KVV likes to use that fast-xml-parser does not decode.
+const NAMED_ENTITIES: Record<string, string> = {
+	nbsp: ' ',
+	ndash: '–',
+	mdash: '—',
+	hellip: '…',
+	amp: '&',
+	lt: '<',
+	gt: '>',
+	quot: '"',
+	apos: "'",
+	// Typographic quotes. A quarter of the situation-bearing responses of a
+	// network-wide sweep spell stop names with the German pair (&bdquo;…&ldquo;),
+	// and every entity missing here is text like "&bdquo;Zentrum&ldquo;" on screen.
+	bdquo: '„',
+	ldquo: '“',
+	rdquo: '”',
+	sbquo: '‚',
+	lsquo: '‘',
+	rsquo: '’',
+	auml: 'ä',
+	ouml: 'ö',
+	uuml: 'ü',
+	Auml: 'Ä',
+	Ouml: 'Ö',
+	Uuml: 'Ü',
+	szlig: 'ß',
+	laquo: '«',
+	raquo: '»',
+	deg: '°',
+	micro: 'µ',
+	bull: '•',
+	plusmn: '±',
+	sect: '§',
+	agrave: 'à',
+	aacute: 'á',
+	acirc: 'â',
+	ccedil: 'ç',
+	egrave: 'è',
+	eacute: 'é',
+	ecirc: 'ê',
+	ograve: 'ò',
+	oacute: 'ó',
+	ugrave: 'ù'
+};
+
+/**
+ * Converts the operator's HTML fragments (with HTML entities) into plain text,
+ * so the frontend never has to render markup from a third party. Unknown
+ * entities are left as-is; malformed input degrades to the raw string.
+ */
+export function htmlToPlainText(
+	s: string | null,
+	options: { stripEditorialSignature?: boolean } = {}
+): string | null {
+	if (s == null) return null;
+	if (typeof s !== 'string') return null;
+
+	let text = s
+		// Block-ish structure first
+		.replace(/&nbsp;/g, ' ')
+		.replace(/<br\s*\/?>/gi, '\n')
+		.replace(/<\/(?:p|div|h[1-6]|tr|li|ul|ol|table)>/gi, '\n')
+		.replace(/<li[^>]*>/gi, '• ')
+		// Everything else that looks like a tag goes away
+		.replace(/<[^>]*>/g, '');
+
+	text = text
+		.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => safeCodePoint(parseInt(hex, 16)))
+		.replace(/&#(\d+);/g, (_, dec) => safeCodePoint(parseInt(dec, 10)))
+		.replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (whole, name) => NAMED_ENTITIES[name] ?? whole);
+
+	// Editorial signature, and only in the field it was observed in: the EFA desk
+	// that types a notice prefixes its own initials to the Detail, and across a
+	// network-wide sweep exactly six of them occur (sie, eic, kue, end, lou, AVG)
+	// — in 507 of 516 details, always at the head and never inside the text. A
+	// short parenthesised word up there is therefore a signature rather than
+	// content, and a passenger cannot do anything with it.
+	//
+	// Summary and Description are NOT run through this: they are short and their
+	// leading token is content, so the same shape there is a real claim about the
+	// disruption ("(SEV) Sperrung …") and stripping it would silently change what
+	// the notice says. "(Umleitung)" further along or of a longer shape also stays
+	// untouched. Leading whitespace is allowed for because the markup varies: some
+	// notices start with a line break, which leaves the token off the very first
+	// index.
+	if (options.stripEditorialSignature) {
+		text = text.replace(/^\s*\([A-Za-z]{2,4}\)[ \t]*\n?[ \t]*/, '');
+	}
+
+	return (
+		text
+			.split('\n')
+			.map((line) => line.replace(/[ \t]+/g, ' ').trim())
+			.join('\n')
+			.replace(/\n{3,}/g, '\n\n')
+			.trim() || null
+	);
+}
+
+function safeCodePoint(code: number): string {
+	return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+}
+
+/**
+ * Merges situation/flag state when consolidating duplicate wagon entries of the
+ * same journey: situations are combined without duplicates, "not serviced" wins
+ * if any of the merged entries carries the flag.
+ */
+export function mergeSituationState(target: Departure, source: Departure): void {
+	target.notServiced = target.notServiced || source.notServiced;
+
+	// A target arriving without the array is a payload from before the field
+	// existed; it still has to receive what the source carries.
+	const situations = target.situations ?? (target.situations = []);
+	const seen = new Set(situations.map((s) => s.situationNumber));
+
+	for (const situation of source.situations ?? []) {
+		if (!seen.has(situation.situationNumber)) {
+			seen.add(situation.situationNumber);
+			situations.push(situation);
+		}
+	}
 }

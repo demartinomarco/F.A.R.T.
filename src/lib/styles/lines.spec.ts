@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLineStyle, LINE_STYLES, type LineStyle } from './lines';
+import { getLineStyle, LINE_STYLES, mutedLineStyle, type LineStyle } from './lines';
 import type { Departure } from '@/kvv-trias/types';
 
 // WCAG 2.x relative luminance and contrast ratio (https://www.w3.org/TR/WCAG21/dfn-contrast-ratio.html).
@@ -33,6 +33,93 @@ function assertAA(style: LineStyle) {
 	).toBeGreaterThanOrEqual(4.5);
 }
 
+/** How far a colour is from grey: the distance between its widest channels. */
+function chroma(hex: string): number {
+	const digits = hex.replace('#', '');
+	const channels = [0, 2, 4].map((offset) => parseInt(digits.slice(offset, offset + 2), 16));
+	return Math.max(...channels) - Math.min(...channels);
+}
+
+const EVERY_STYLE: LineStyle[] = [
+	...Object.values(LINE_STYLES),
+	// The hardcoded fallbacks are not in the map, so they need their own samples.
+	...['ICE 574', 'NJ 402', 'TGV 9576', 'RE 40', 'SEV S4', '47', 'X99'].map((lineName) =>
+		getLineStyle(departure(lineName, lineName === '47' ? 'bus' : 'rail'))
+	)
+];
+
+// The brightest a dead chip may be: MUTED_MAX_LUMINANCE plus one 8-bit rounding step.
+const PLATE = 0.17;
+
+describe('mutedLineStyle', () => {
+	it('keeps every badge in the palette above AA after draining it', () => {
+		for (const style of EVERY_STYLE) {
+			assertAA(mutedLineStyle(style));
+		}
+	});
+
+	it('has room above AA before it is even dimmed', () => {
+		// A badge already dark enough for the plate keeps its own contrast, so an entry
+		// sitting exactly on 4.5 has nothing to spare for the rounding a derived colour
+		// costs. Tram 3 is here because it sat at 4.51 and its plate landed at 4.49.
+		for (const style of EVERY_STYLE) {
+			expect(contrastRatio(style.background, style.text), style.background).toBeGreaterThanOrEqual(
+				4.55
+			);
+		}
+	});
+
+	it('never leaves a dead chip lit', () => {
+		// The reason the badge is dimmed as well as drained: on the dark board prominence
+		// is brightness, and a drained yellow still glows brighter than a neighbouring
+		// line that is running.
+		for (const style of EVERY_STYLE) {
+			const muted = luminance(mutedLineStyle(style).background);
+			expect(muted, style.background).toBeLessThanOrEqual(PLATE);
+			if (luminance(style.background) > PLATE) {
+				expect(muted, style.background).toBeLessThan(luminance(style.background));
+			}
+		}
+	});
+
+	it('moves light text onto a dimmed plate', () => {
+		// A plate that dark cannot carry dark text — and every dark-text entry in the
+		// palette is bright, because dark text needs a bright plate to be readable.
+		for (const style of EVERY_STYLE) {
+			if (luminance(style.background) <= PLATE) continue;
+			expect(mutedLineStyle(style).text, style.background).toBe('#fff');
+		}
+	});
+
+	it('is a hint of the line, not the line', () => {
+		for (const style of EVERY_STYLE) {
+			if (chroma(style.background) < 8) continue; // already grey (tram 19)
+			const drained = chroma(mutedLineStyle(style).background);
+			// Half the chroma in linear light is not half of it in sRGB; the most any
+			// entry keeps is 53%. And it keeps some, because the hue is what tells a
+			// rider which line this was.
+			expect(drained, style.background).toBeLessThan(chroma(style.background) * 0.6);
+			expect(drained, style.background).toBeGreaterThan(0);
+		}
+	});
+
+	it('plates a bright line in its own hue', () => {
+		// Pinned at both ends so a rewrite of the transform cannot quietly become a
+		// no-op, or a different formula that merely looks similar.
+		expect(mutedLineStyle({ background: '#ffdc01', text: '#0f172a' })).toEqual({
+			background: '#796f50',
+			text: '#fff'
+		});
+	});
+
+	it('leaves a line that is already dark wearing its own colour', () => {
+		expect(mutedLineStyle({ background: '#882287', text: '#fff' })).toEqual({
+			background: '#713e70',
+			text: '#fff'
+		});
+	});
+});
+
 describe('LINE_STYLES', () => {
 	it('meets WCAG AA contrast for every entry', () => {
 		for (const style of Object.values(LINE_STYLES)) {
@@ -61,7 +148,9 @@ function departure(lineName: string, vehicleType = 'tram'): Departure {
 		vehicleType,
 		realTime: null,
 		wagonCount: 1,
-		cancelled: false
+		cancelled: false,
+		situations: [],
+		notServiced: false
 	};
 }
 

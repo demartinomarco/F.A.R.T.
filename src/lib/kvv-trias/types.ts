@@ -19,6 +19,39 @@ export type Departure = {
 	realTime: Date | null;
 	wagonCount: number;
 	cancelled: boolean;
+	situations: Disruption[];
+	notServiced: boolean;
+};
+
+/**
+ * A TRIAS/SIRI "PtSituation": a warning or info message from the operator
+ * (track closures, diversions, line suspensions, ...).
+ */
+export type Disruption = {
+	situationNumber: string;
+	summary: string;
+	description: string | null;
+	detail: string | null; // raw HTML as supplied by the operator
+	priority: number | null;
+	scopeType: string | null;
+	validFrom: Date | null;
+	validUntil: Date | null;
+	affectedStopIds: string[];
+	/**
+	 * Line identities (`provider:lineId`) the notice restricts itself to, read
+	 * from `Affects/VehicleJourneys`. 516 of the 608 situations of one
+	 * network-wide sweep name lines, while the feed still hangs their references
+	 * on every call at the affected stop — so this is what decides which rides a
+	 * notice belongs to. Empty means it names no lines and is about the stop or
+	 * the network as a whole.
+	 */
+	affectedLineRefs: string[];
+};
+
+/** Machine-readable message from TRIAS, e.g. "stop not served" (code -4030). */
+export type StationMessage = {
+	code: string;
+	text: string;
 };
 
 export type PlatformDepartures = {
@@ -37,6 +70,8 @@ export type StationDepartures = {
 	stationName: string;
 	cityName: string;
 	platforms: PlatformDepartures[];
+	errorMessages: StationMessage[];
+	stationSituations: Disruption[];
 };
 
 export type ApiOk<T> = { ok: true; data: T };
