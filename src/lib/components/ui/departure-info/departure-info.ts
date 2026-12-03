@@ -1,5 +1,6 @@
 import { formatTime } from '@/utils';
 import { interpolate, type Translations } from '$lib/i18n';
+import type { Clock } from '$lib/clock.svelte.js';
 import type { Departure } from '@/kvv-trias/types';
 
 function roundToNearestMinute(date: Date): Date {
@@ -9,7 +10,7 @@ function roundToNearestMinute(date: Date): Date {
 	return new Date(rounded);
 }
 
-export const countdownText = (d: Departure, now: Date, strings: Translations): string => {
+export const countdownText = (d: Departure, now: Clock, strings: Translations): string => {
 	if (d.cancelled) return formatTime(d.plannedTime);
 
 	const tt = d.realTime ?? d.plannedTime;
@@ -139,6 +140,6 @@ export const accompanyingStatusText = (d: Departure, strings: Translations): Acc
 	};
 };
 
-function calculateDifferenceTime(from: Date, to: Date) {
+function calculateDifferenceTime(from: Clock, to: Clock) {
 	return Math.round((from.getTime() - to.getTime()) / 60000);
 }
