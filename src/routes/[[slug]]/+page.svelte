@@ -38,11 +38,13 @@ import { absoluteUrl } from '@/site';
 import { serializeJsonLd, stationPageJsonLd } from '@/seo/json-ld';
 import { stationDescription, stationH1, stationTitle } from '@/seo/station-meta';
 import { withQuery } from '@/url-query';
+import { clock } from '$lib/clock.svelte.js';
 
 const { data }: PageProps = $props();
 
-let now = $state(new Date());
-let time = $derived(formatTime(now));
+// Header clock. It reads the same shared clock every departure row counts down
+// against, so one interval drives the whole board; see `$lib/clock`.
+let time = $derived(formatTime(new Date(clock.getTime())));
 
 // `data` is replaced on navigation. Capture the initial (SSR/hydration) model
 // once; later updates are handled by the effect below.
@@ -364,11 +366,8 @@ const depTimer = setInterval(async () => {
 	fetchAndSetDepartures(stationId, eventType, selectedLines, limit);
 }, 15000);
 
-const clockTimer = setInterval(() => (now = new Date()), 1000);
-
 onDestroy(() => {
 	clearInterval(depTimer);
-	clearInterval(clockTimer);
 });
 let sidebarOpen = $state(false);
 // The line filter's collapsed state lives here, not in the filter itself:
