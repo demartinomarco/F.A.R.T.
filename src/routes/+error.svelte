@@ -5,6 +5,8 @@ import House from '@lucide/svelte/icons/house';
 import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import { translations } from '$lib/i18n';
 import { Button } from '$lib/components/ui/button/index.js';
+import { STOPS_DIRECTORY_PATH } from '@/stops/slug';
+import { popularStops } from '@/stops/popular';
 
 // This is the root error boundary, so it also covers the main page. When the
 // crash happens on `/` itself a "home" link would only reload the page that
@@ -12,10 +14,12 @@ import { Button } from '$lib/components/ui/button/index.js';
 // useful escape is back to a known-good start page. `page.url.pathname` and
 // `resolve('/')` both carry the base path, so the comparison is base-safe.
 const isHome = $derived(page.url.pathname === resolve('/'));
+const isNotFound = $derived(page.status === 404);
+const title = $derived(isNotFound ? $translations.error.notFoundTitle : $translations.error.title);
 </script>
 
 <svelte:head>
-	<title>{$translations.error.title} | F.A.R.T.</title>
+	<title>{title} | F.A.R.T.</title>
 	<meta name="robots" content="noindex,follow" />
 </svelte:head>
 
@@ -40,10 +44,45 @@ const isHome = $derived(page.url.pathname === resolve('/'));
 			</Button>
 		{/if}
 
-		<h1 class="truncate text-2xl font-bold text-white">{$translations.error.title}</h1>
+		<h1 class="truncate text-2xl font-bold text-white">{title}</h1>
 	</div>
 </div>
 
-<main class="p-4">
-	{$translations.error.genericMessage}
+<main class="mx-auto max-w-3xl space-y-6 p-4">
+	{#if isNotFound}
+		<p class="text-sm text-slate-600 dark:text-slate-400">
+			{$translations.error.notFoundMessage}
+		</p>
+
+		<nav aria-labelledby="popular-stops-heading" class="space-y-2">
+			<h2 id="popular-stops-heading" class="text-lg font-semibold">
+				{$translations.error.popularStops}
+			</h2>
+			<p class="text-sm text-slate-600 dark:text-slate-400">
+				{$translations.error.popularStopsHint}
+			</p>
+			<ul class="flex flex-wrap gap-2">
+				{#each popularStops as stop (stop.path)}
+					<li>
+						<a
+							class="inline-block rounded-md border border-slate-300 px-3 py-1.5 text-sm underline decoration-slate-300 underline-offset-2 hover:border-[#a8082e] hover:text-[#a8082e] dark:border-slate-700 dark:decoration-slate-600 dark:hover:border-red-400 dark:hover:text-red-400"
+							href={resolve(stop.path)}
+						>
+							{stop.label}
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</nav>
+
+		<div class="flex flex-wrap gap-2">
+			<Button href={resolve(STOPS_DIRECTORY_PATH)}>{$translations.error.backToStops}</Button>
+			<Button variant="outline" href={resolve('/')}>{$translations.error.home}</Button>
+		</div>
+	{:else}
+		<p>{$translations.error.genericMessage}</p>
+		<div class="flex flex-wrap gap-2">
+			<Button href={resolve('/')}>{$translations.error.home}</Button>
+		</div>
+	{/if}
 </main>

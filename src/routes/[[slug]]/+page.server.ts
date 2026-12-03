@@ -4,10 +4,12 @@ import {
 	DEFAULT_STATION,
 	canonicalPathForStop,
 	displayNameForStop,
+	geoForStop,
 	getStopByAlias,
 	getStopByGid,
 	getStopBySlug,
 	slugForStop,
+	type StopGeo,
 	type StopRow
 } from '@/server/stops';
 import { linesForStop } from '@/server/stop-lines';
@@ -27,6 +29,7 @@ export type StationData = {
 	stopName: string;
 	displayName: string;
 	lines: string[];
+	geo: StopGeo | null;
 };
 
 /**
@@ -59,7 +62,8 @@ function knownStation(stop: StopRow): StationData {
 		placeName: stop.place_name,
 		stopName: stop.stop_name,
 		displayName: displayNameForStop(stop),
-		lines: linesForStop(stop.gid).map((line) => line.name)
+		lines: linesForStop(stop.gid).map((line) => line.name),
+		geo: geoForStop(stop)
 	};
 }
 
@@ -73,7 +77,8 @@ function legacyStation(gid: string): StationData {
 		placeName: '',
 		stopName: '',
 		displayName: '',
-		lines: []
+		lines: [],
+		geo: null
 	};
 }
 
