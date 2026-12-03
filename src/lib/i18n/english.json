@@ -11,7 +11,12 @@
 		"unexpectedResponseFormat": "Unexpected response format.",
 		"noConnectionShort": "No connection to the server.",
 		"home": "Home",
-		"reload": "Reload"
+		"reload": "Reload",
+		"notFoundTitle": "Stop not found",
+		"notFoundMessage": "This stop does not exist (anymore) or the address is wrong. The stop directory may still help you find it.",
+		"popularStops": "Popular stops",
+		"popularStopsHint": "Or try one of these stops:",
+		"backToStops": "All stops"
 	},
 	"page": {
 		"titleDepartures": "{stationName} – Departures live | F.A.R.T.",
@@ -57,14 +62,16 @@
 		"theme": "Theme",
 		"themeLight": "Light",
 		"themeDark": "Dark",
-		"themeSystem": "System"
+		"themeSystem": "System",
+		"allStops": "All stops"
 	},
 	"search": {
 		"placeholder": "Search for a stop...",
 		"resultsTitle": "Results",
 		"stopsNearBy": "Stops nearby",
 		"gpsError": "Your location could not be determined.",
-		"noStopsFound": "No stop could be found."
+		"noStopsFound": "No stop could be found.",
+		"allStops": "Show all stops"
 	},
 	"multiSelect": {
 		"placeholder": "Select a platform..."
@@ -88,6 +95,16 @@
 		"minuteEarly": "{delay} minute early",
 		"minutesEarly": "{delay} minutes early",
 		"cancelled": "Cancelled"
+	},
+	"directory": {
+		"pageTitle": "All stops",
+		"title": "All stops in the KVV area – F.A.R.T.",
+		"metaDescription": "All {count} stops in the KVV area sorted by place: live departures, arrivals and lines for Karlsruhe, Baden-Baden, Rastatt and the surrounding area.",
+		"intro": "All {count} stops in the KVV area, grouped by place. Choose a stop for live departures and arrivals.",
+		"placeIndex": "Jump to a place",
+		"placeListTitle": "Places",
+		"stopCount": "{count} stops",
+		"stopCountOne": "{count} stop"
 	},
 	"disruption": {
 		"stopClosed": "This stop is currently not being served (e.g. due to construction work).",
@@ -126,6 +143,9 @@
 		"uptimeDescription": "Availability matters to me: the service is continuously monitored. Checks run every minute to detect outages quickly.",
 		"legalTitle": "Important legal notice",
 		"legalDescription": "This website is an unofficial and independent project and not an official service of the Karlsruhe Transport Authority (KVV). KVV is not responsible for the content or accuracy of the data displayed here. Publicly available information is used; development and operation are carried out independently.",
+		"allStopsTitle": "All stops",
+		"allStopsDescription": "The complete stop directory sorted by place – the fastest way to any stop in the KVV area.",
+		"allStopsLink": "Open the stop directory",
 		"sourceCodeLabel": "You can find the source code and project status here:"
 	}
 }

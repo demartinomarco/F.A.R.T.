@@ -15,3 +15,9 @@ export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?:
 export function formatTime(date: Date): string {
 	return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 }
+
+/** Short human distance for search results and nearby-stop lists. */
+export function formatDistance(distanceKm?: number): string {
+	if (distanceKm === undefined) return '';
+	return distanceKm < 1 ? `${Math.round(distanceKm * 1000)} m` : `${distanceKm.toFixed(1)} km`;
+}

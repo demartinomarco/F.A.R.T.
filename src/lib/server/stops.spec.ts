@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { popularStops } from '@/stops/popular';
 import {
 	canonicalPathForStop,
+	directoryPlaces,
+	geoForStop,
 	getStopByAlias,
 	getStopByGid,
 	getStopBySlug,
@@ -46,5 +49,56 @@ describe('stop slug map', () => {
 		expect(getStopBySlug('karlsruhe-does-not-exist')).toBeUndefined();
 		expect(getStopByGid('de:08212:999999')).toBeUndefined();
 		expect(getStopByAlias('karlsruhe-does-not-exist')).toBeUndefined();
+	});
+});
+
+describe('stop geography', () => {
+	it('parses the CSV coordinates', () => {
+		const kronenplatz = getStopByGid('de:08212:80');
+		expect(kronenplatz).toBeDefined();
+		if (!kronenplatz) return;
+
+		expect(geoForStop(kronenplatz)).toEqual({
+			lat: expect.any(Number),
+			lon: expect.any(Number)
+		});
+	});
+
+	it('rejects missing or out-of-range coordinates', () => {
+		expect(geoForStop({ gid: 'x', place_name: '', stop_name: '' })).toBeNull();
+		expect(geoForStop({ gid: 'x', place_name: '', stop_name: '', lat: '91', lon: '0' })).toBeNull();
+		expect(
+			geoForStop({ gid: 'x', place_name: '', stop_name: '', lat: '0', lon: '181' })
+		).toBeNull();
+	});
+});
+
+describe('directory', () => {
+	it('groups every stop by place exactly once', () => {
+		const grouped = directoryPlaces.flatMap((place) => place.stops);
+
+		expect(grouped).toHaveLength(stops.length);
+		expect(new Set(grouped.map((stop) => stop.gid)).size).toBe(stops.length);
+		expect(new Set(directoryPlaces.map((place) => place.anchor)).size).toBe(directoryPlaces.length);
+	});
+
+	it('gives every place a unique anchor and a link to its own section', () => {
+		for (const place of directoryPlaces) {
+			expect(place.anchor).toMatch(/^ort-[a-z0-9-]+$/);
+			expect(place.path).toBe(`/haltestellen#${place.anchor}`);
+			expect(
+				place.stops.every(
+					(stop) => stop.path.startsWith('/') && !stop.path.startsWith('/haltestellen')
+				)
+			).toBe(true);
+		}
+	});
+});
+
+describe('popular 404 links', () => {
+	it('points at real canonical stops', () => {
+		for (const stop of popularStops) {
+			expect(getStopBySlug(stop.path.slice(1)), stop.path).toBeDefined();
+		}
 	});
 });
