@@ -211,11 +211,7 @@ function setTheme(theme: 'light' | 'dark' | 'system') {
 	<Sidebar.Footer
 		class="flex flex-row justify-around gap-3 border-t border-border p-4 text-sm text-muted-foreground"
 	>
-		<a
-			href={resolve("/about")}
-			rel="nofollow"
-			class="underline transition-colors hover:text-foreground"
-		>
+		<a href={resolve('/about')} class="underline transition-colors hover:text-foreground">
 			{$translations.sidebar.aboutPage}
 		</a>
 

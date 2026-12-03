@@ -12,8 +12,9 @@ import type {
 	LineOption
 } from '@/kvv-trias/types';
 import { wireToStationDepartures, type WireStationDepartures } from '@/kvv-trias/wire';
+import { serializeQuery } from '@/url-query';
 
-const DEFAULT_STATION = 'de:08212:89';
+export const _serializeQuery = serializeQuery;
 
 export type UiModel = {
 	stationId: string;
@@ -22,8 +23,11 @@ export type UiModel = {
 	error: { code: string; message: string } | null;
 };
 
-export const load: PageLoad = async ({ url, fetch }) => {
-	const stationId = url.searchParams.get('stationId') ?? DEFAULT_STATION;
+export const load: PageLoad = async ({ url, fetch, data }) => {
+	// `+page.server.ts` has already resolved the slug/legacy id and redirected
+	// every known `?stationId` URL to its canonical path. From here on, the
+	// station is always the one the server resolved.
+	const stationId = data.station.gid;
 	const eventType = url.searchParams.get('eventType') === 'arr' ? 'arr' : 'dep';
 
 	// The static line list is fetched per stop (GET /api/stop-lines) so the
@@ -48,7 +52,7 @@ export const load: PageLoad = async ({ url, fetch }) => {
 		_fetchStopLines(fetch, stationId)
 	]);
 
-	return { model, lines, limit, stationLines };
+	return { station: data.station, model, lines, limit, stationLines };
 };
 
 // Fetches the static lines serving one stop from /api/stop-lines. Never
@@ -159,13 +163,6 @@ export function _extractPlatformNames(departures: StationDepartures | null): str
 // platform filter any more.
 export function _mergePlatformNames(current: string[], incoming: string[]): string[] {
 	return [...new Set([...current, ...incoming])];
-}
-
-// Serializes query parameters for the address bar. `:` and `,` are legal
-// unencoded in a query string, so they are un-escaped again to keep URLs like
-// `stationId=de:08212:89&lines=S1,S4` readable and bookmarkable.
-export function _serializeQuery(params: string[][]): string {
-	return new URLSearchParams(params).toString().replaceAll('%2C', ',').replaceAll('%3A', ':');
 }
 
 // Comparison for line names: a leading digit run is the line number and

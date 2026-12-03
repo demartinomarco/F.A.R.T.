@@ -25,6 +25,7 @@ import {
 } from './map';
 import { KvvTriasError } from './errors';
 import { stopsIdNameMap } from '@/server/stops';
+import { formatStopDisplayName } from '@/stops/slug';
 import { resolveLineRefs } from '@/server/stop-lines';
 import { DEFAULT_LIMIT, LIMIT_ERROR_MESSAGE, MAX_LIMIT, MIN_LIMIT } from '@/limit-param';
 import { getUpstreamDepartureResultCount } from '@/departure-limit';
@@ -67,9 +68,7 @@ export async function getDepartures(
 	}
 
 	const station = stopsIdNameMap.get(stationId) ?? { place_name: '', stop_name: '' };
-	const stationName = station.place_name
-		? `${station.stop_name} (${station.place_name})`
-		: station.stop_name;
+	const stationName = formatStopDisplayName(station.place_name, station.stop_name);
 
 	const { apiUrl, requestorRef } = getKvvTriasConfig();
 
