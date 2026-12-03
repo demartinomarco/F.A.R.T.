@@ -60,8 +60,9 @@ function asObject(x: unknown): any | null {
 
 /** All PtSituation nodes of a StopEventResponse, in delivered order. */
 export function extractSituationNodes(doc: unknown): unknown[] {
-	const node = asObject(doc)?.Trias?.ServiceDelivery?.DeliveryPayload?.StopEventResponse
-		?.StopEventResponseContext?.Situations?.PtSituation;
+	const node =
+		asObject(doc)?.Trias?.ServiceDelivery?.DeliveryPayload?.StopEventResponse
+			?.StopEventResponseContext?.Situations?.PtSituation;
 
 	return collectNodes(node);
 }
