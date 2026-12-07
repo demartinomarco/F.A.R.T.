@@ -17,11 +17,6 @@ export function getSelectedStopItem(
 	};
 }
 
-export function formatDistance(distanceKm?: number): string {
-	if (distanceKm === undefined) return '';
-	return distanceKm < 1 ? `${Math.round(distanceKm * 1000)} m` : `${distanceKm.toFixed(1)} km`;
-}
-
 export async function checkGeolocationPermission(): Promise<boolean> {
 	if (typeof navigator === 'undefined' || !('permissions' in navigator)) return false;
 	try {

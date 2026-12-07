@@ -19,6 +19,11 @@ export const locale = writable<Locale>('de');
 
 export const translations = derived(locale, ($locale) => _translations[$locale]);
 
+/** Server-side access to one catalogue, without touching the client store. */
+export function getTranslations(forLocale: Locale): Translations {
+	return _translations[forLocale];
+}
+
 export function setLocale(newLocale: Locale) {
 	locale.set(newLocale);
 	if (typeof document !== 'undefined') {

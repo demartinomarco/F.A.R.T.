@@ -111,3 +111,19 @@ export function formatStopDisplayName(placeName: string, stopName: string): stri
 export function pathForStop(gid: string, slug: string): string {
 	return gid === DEFAULT_STATION ? '/' : `/${slug}`;
 }
+
+/** The one crawlable directory of every stop. */
+export const STOPS_DIRECTORY_PATH = '/haltestellen';
+
+/**
+ * Anchor for one place inside the directory. The `ort-` prefix keeps it
+ * distinct from the page's own ids and from a future stop anchor.
+ */
+export function placeAnchorId(placeName: string): string {
+	return `ort-${slugify(placeName)}`;
+}
+
+/** Absolute path to one place section in the directory. */
+export function directoryPathForPlace(placeName: string): string {
+	return `${STOPS_DIRECTORY_PATH}#${placeAnchorId(placeName)}`;
+}

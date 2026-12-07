@@ -2,6 +2,8 @@
 import CheckIcon from '@lucide/svelte/icons/check';
 import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 import MapPinIcon from '@lucide/svelte/icons/map-pin';
+import ListIcon from '@lucide/svelte/icons/list';
+import { resolve } from '$app/paths';
 import * as Command from '@/components/ui/command';
 import * as Popover from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -10,13 +12,14 @@ import { Spinner } from '$lib/components/ui/spinner/index.js';
 import { translations } from '$lib/i18n';
 import {
 	getSelectedStopItem,
-	formatDistance,
 	checkGeolocationPermission,
 	getCurrentLocation,
 	fetchDefaultStops
 } from './search-bar';
+import { formatDistance } from '$lib/utils';
 import { searchStops } from '@/stops-search';
 import type { GeoPoint, SearchResult } from '@/stops-search/types';
+import { STOPS_DIRECTORY_PATH } from '@/stops/slug';
 
 let { selectedId = $bindable(), selectedValue = $bindable(), selectedPath = '/' } = $props();
 
@@ -129,7 +132,11 @@ $effect(() => {
 						{#each stops as stop (stop.value)}
 							<!-- A real anchor: middle-click and open-in-new-tab work, and
 							     the crawler sees the same stop URL the server serves. -->
-							<Command.LinkItem value={stop.value} href={stop.path} onSelect={() => (open = false)}>
+							<Command.LinkItem
+								value={stop.value}
+								href={resolve(stop.path)}
+								onSelect={() => (open = false)}
+							>
 								<CheckIcon
 									class={cn('mr-2 h-4 w-4 shrink-0', selectedId !== stop.value && 'opacity-0')}
 								/>
@@ -143,6 +150,15 @@ $effect(() => {
 						{/each}
 					</Command.Group>
 				{/key}
+				<Command.Separator />
+				<Command.LinkItem
+					value="all-stops"
+					href={resolve(STOPS_DIRECTORY_PATH)}
+					onSelect={() => (open = false)}
+				>
+					<ListIcon class="mr-2 h-4 w-4 shrink-0 opacity-70" />
+					<span class="flex-1">{$translations.search.allStops}</span>
+				</Command.LinkItem>
 			</Command.List>
 		</Command.Root>
 	</Popover.Content>

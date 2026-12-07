@@ -1,9 +1,15 @@
 <script lang="ts">
+import { resolve } from '$app/paths';
 import { translations } from '$lib/i18n';
+import { absoluteUrl } from '@/site';
+
+const canonicalUrl = absoluteUrl('/about');
 </script>
 
 <svelte:head>
 	<title>{$translations.about.pageTitle}</title>
+	<meta name="description" content={$translations.about.intro} />
+	<link rel="canonical" href={canonicalUrl} />
 </svelte:head>
 
 <article class="space-y-6 p-4">
@@ -56,6 +62,14 @@ import { translations } from '$lib/i18n';
 	<section aria-labelledby="reliability" class="space-y-3">
 		<h2 id="reliability" class="text-lg font-semibold">{$translations.about.uptimeTitle}</h2>
 		<p>{$translations.about.uptimeDescription}</p>
+	</section>
+
+	<section aria-labelledby="all-stops" class="space-y-3">
+		<h2 id="all-stops" class="text-lg font-semibold">{$translations.about.allStopsTitle}</h2>
+		<p>{$translations.about.allStopsDescription}</p>
+		<p>
+			<a class="underline" href={resolve('/haltestellen')}>{$translations.about.allStopsLink}</a>
+		</p>
 	</section>
 
 	<section aria-labelledby="legal" class="space-y-3">

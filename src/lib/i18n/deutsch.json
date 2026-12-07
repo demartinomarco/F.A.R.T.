@@ -11,7 +11,12 @@
 		"unexpectedResponseFormat": "Unerwartetes Antwortformat.",
 		"noConnectionShort": "Keine Verbindung zum Server.",
 		"home": "Startseite",
-		"reload": "Neu laden"
+		"reload": "Neu laden",
+		"notFoundTitle": "Haltestelle nicht gefunden",
+		"notFoundMessage": "Diese Haltestelle gibt es nicht (mehr) oder die Adresse ist falsch. Über die Haltestellenliste findest du sie vielleicht trotzdem.",
+		"popularStops": "Beliebte Haltestellen",
+		"popularStopsHint": "Oder probiere eine dieser Haltestellen:",
+		"backToStops": "Alle Haltestellen"
 	},
 	"page": {
 		"titleDepartures": "{stationName} – Abfahrten live | F.A.R.T.",
@@ -57,14 +62,16 @@
 		"theme": "Design",
 		"themeLight": "Hell",
 		"themeDark": "Dunkel",
-		"themeSystem": "System"
+		"themeSystem": "System",
+		"allStops": "Alle Haltestellen"
 	},
 	"search": {
 		"placeholder": "Haltestelle suchen...",
 		"resultsTitle": "Ergebnisse",
 		"stopsNearBy": "Haltestellen in der Nähe",
 		"gpsError": "Standort konnte nicht bestimmt werden.",
-		"noStopsFound": "Keine Haltenstelle konnte gefunden werden."
+		"noStopsFound": "Keine Haltenstelle konnte gefunden werden.",
+		"allStops": "Alle Haltestellen anzeigen"
 	},
 	"multiSelect": {
 		"placeholder": "Wähle ein Gleis aus..."
@@ -88,6 +95,16 @@
 		"minuteEarly": "{delay} Minute zu früh",
 		"minutesEarly": "{delay} Minuten zu früh",
 		"cancelled": "Entfällt"
+	},
+	"directory": {
+		"pageTitle": "Alle Haltestellen",
+		"title": "Alle Haltestellen im KVV-Gebiet – F.A.R.T.",
+		"metaDescription": "Alle {count} Haltestellen im KVV-Gebiet nach Ort sortiert: Live-Abfahrten, Ankünfte und Linien für Karlsruhe, Baden-Baden, Rastatt und Umgebung.",
+		"intro": "Alle {count} Haltestellen im KVV-Gebiet, nach Ort gruppiert. Wähle eine Haltestelle für Live-Abfahrten und -ankünfte.",
+		"placeIndex": "Springe zu einem Ort",
+		"placeListTitle": "Orte",
+		"stopCount": "{count} Haltestellen",
+		"stopCountOne": "{count} Haltestelle"
 	},
 	"disruption": {
 		"stopClosed": "Die Haltestelle wird derzeit nicht bedient (z. B. wegen Bauarbeiten).",
@@ -126,6 +143,9 @@
 		"uptimeDescription": "Verfügbarkeit ist mir wichtig: Der Dienst wird kontinuierlich überwacht. Prüfungen laufen jede Minute, um Ausfälle schnell zu erkennen.",
 		"legalTitle": "Wichtiger rechtlicher Hinweis",
 		"legalDescription": "Diese Website ist ein inoffizielles und unabhängiges Projekt und kein offizielles Angebot des Karlsruher Verkehrsverbunds (KVV). Der KVV ist nicht verantwortlich für Inhalte oder die Richtigkeit der hier dargestellten Daten. Verwendet werden öffentlich zugängliche Informationen; Entwicklung und Betrieb erfolgen unabhängig.",
+		"allStopsTitle": "Alle Haltestellen",
+		"allStopsDescription": "Die vollständige Haltestellenübersicht nach Ort sortiert – der schnellste Weg zu jeder Haltestelle im KVV-Gebiet.",
+		"allStopsLink": "Zur Haltestellenübersicht",
 		"sourceCodeLabel": "Quellcode und Projektstatus findest du hier:"
 	}
 }

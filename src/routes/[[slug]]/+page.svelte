@@ -35,6 +35,7 @@ import {
 import { getStationBanner } from '@/kvv-trias/disruptions';
 import { DEFAULT_STATION } from '@/stops/constants';
 import { absoluteUrl } from '@/site';
+import { serializeJsonLd, stationPageJsonLd } from '@/seo/json-ld';
 import { stationDescription, stationH1, stationTitle } from '@/seo/station-meta';
 import { withQuery } from '@/url-query';
 
@@ -297,6 +298,25 @@ const seo = $derived.by(() => {
 const canonicalUrl = $derived(
 	absoluteUrl(resolve(data.station.canonicalPath ?? data.station.boardPath))
 );
+// Only an indexable known stop has a stable identity worth describing to search
+// engines; arrivals, the legacy id fallback and error states stay without
+// structured data.
+const structuredData = $derived(
+	!noindex
+		? serializeJsonLd(
+				stationPageJsonLd({
+					url: canonicalUrl,
+					title: seo.title,
+					description: seo.description,
+					stopName: data.station.stopName,
+					placeName: data.station.placeName,
+					gid: data.station.gid,
+					geo: data.station.geo,
+					locale: $locale
+				})
+			)
+		: ''
+);
 // Filtered departure pages canonicalize to the clean stop URL, but sharing
 // should still link to the view the user is looking at.
 const shareUrl = $derived(
@@ -416,6 +436,10 @@ function platformName(platformInfo: Platform): string {
 	<meta name="twitter:title" content={seo.title} />
 	<meta name="twitter:description" content={seo.description} />
 	<meta name="twitter:image" content={ogImageUrl} />
+	{#if structuredData}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- serializeJsonLd escapes `<`; this must be raw script markup -->
+		{@html structuredData}
+	{/if}
 </svelte:head>
 
 <Sidebar.Provider

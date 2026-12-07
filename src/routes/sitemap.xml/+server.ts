@@ -1,5 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { canonicalPathForStop, stops } from '@/server/stops';
+import { STOPS_DIRECTORY_PATH } from '@/stops/slug';
 import { SITE_URL } from '@/site';
 
 function escapeXml(value: string): string {
@@ -14,7 +15,7 @@ function escapeXml(value: string): string {
 // One canonical URL per stop, plus the two non-stop pages that belong in the
 // index. Redirecting legacy `?stationId` variants never appear here.
 export const GET: RequestHandler = () => {
-	const paths = new Set<string>(['/', '/about']);
+	const paths = new Set<string>(['/', STOPS_DIRECTORY_PATH, '/about']);
 
 	for (const stop of stops) {
 		paths.add(canonicalPathForStop(stop));

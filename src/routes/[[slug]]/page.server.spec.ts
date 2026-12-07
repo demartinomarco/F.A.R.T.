@@ -84,6 +84,12 @@ describe('stop route load', () => {
 		expect(data?.station.lines).toContain('S2');
 	});
 
+	it('adds coordinates for the station structured data', async () => {
+		const { data } = await run('/karlsruhe-kronenplatz', 'karlsruhe-kronenplatz');
+
+		expect(data?.station.geo).toEqual({ lat: expect.any(Number), lon: expect.any(Number) });
+	});
+
 	it('404s an unknown slug', async () => {
 		const result = await run('/karlsruhe-does-not-exist', 'karlsruhe-does-not-exist');
 
