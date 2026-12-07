@@ -11,7 +11,11 @@ export default defineConfig({
 	plugins: [tailwindcss(), svelte()],
 	resolve: {
 		alias: {
-			$lib: path.resolve(__dirname, 'src/lib')
+			$lib: path.resolve(__dirname, 'src/lib'),
+			// Mirror kit.alias from svelte.config.js: the search index now
+			// reaches the slug helpers through `@/`, and this standalone
+			// benchmark config does not load SvelteKit's plugin to set it up.
+			'@': path.resolve(__dirname, 'src/lib')
 		}
 	},
 	test: {
