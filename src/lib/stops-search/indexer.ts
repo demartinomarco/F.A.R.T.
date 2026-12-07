@@ -53,23 +53,38 @@ function buildHaystack(place: string, stop: string): string {
 	return variants.join(' | ');
 }
 
-export async function getSearchIndex(): Promise<SearchIndex> {
-	if (indexPromise) return indexPromise;
+async function loadSearchIndex(): Promise<SearchIndex> {
+	const res = await fetch(stopsCsvUrl);
+	if (!res.ok) throw new Error(`Could not load stops CSV: ${res.status}`);
 
-	indexPromise = fetch(stopsCsvUrl).then(async (res) => {
-		if (!res.ok) throw new Error(`Could not load stops CSV: ${res.status}`);
-		const csv = await res.text();
-		const stops = parseStopsCsv(csv);
-		const haystack = stops.map((s) => buildHaystack(s.place_name, s.stop_name));
+	const csv = await res.text();
+	const stops = parseStopsCsv(csv);
+	const haystack = stops.map((s) => buildHaystack(s.place_name, s.stop_name));
 
-		const uf = new uFuzzy({
-			alpha: 'a-zäöüß',
-			intraMode: 1,
-			intraIns: 1
-		});
-
-		return { stops, haystack, uf };
+	const uf = new uFuzzy({
+		alpha: 'a-zäöüß',
+		intraMode: 1,
+		intraIns: 1
 	});
+
+	return { stops, haystack, uf };
+}
+
+/**
+ * The index is built once for the page's lifetime — a failed attempt excepted.
+ * Caching the rejection would poison every later search with the same dead
+ * promise (the search bar keeps the failed fetch's error from each keystroke,
+ * but nothing would ever fetch again), so a failed attempt drops out of the
+ * cache and the next search retries the CSV.
+ */
+export function getSearchIndex(): Promise<SearchIndex> {
+	if (!indexPromise) {
+		const attempt = loadSearchIndex().catch((error) => {
+			if (indexPromise === attempt) indexPromise = undefined;
+			throw error;
+		});
+		indexPromise = attempt;
+	}
 
 	return indexPromise;
 }

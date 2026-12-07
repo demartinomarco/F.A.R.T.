@@ -36,7 +36,13 @@ async function loadDefaultStops() {
 		await useMyLocation(true);
 		return;
 	}
-	stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+	try {
+		stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+	} catch {
+		// The stops CSV did not load. Keep what is on screen rather than
+		// rejecting the open handler; the failed attempt is not cached by
+		// the indexer, so the next search or reopen retries the fetch.
+	}
 }
 
 async function useMyLocation(cache: boolean = false) {
@@ -59,7 +65,13 @@ async function updateStops(text: string) {
 		await loadDefaultStops();
 		return;
 	}
-	stops = await searchStops(text, clientLocation);
+	try {
+		stops = await searchStops(text, clientLocation);
+	} catch {
+		// Same policy as loadDefaultStops: a failed fetch keeps the current
+		// list on screen (clearing it would claim "no stops found" for a
+		// query that was never searched) and the next keystroke retries.
+	}
 }
 
 function handleOpenChange(isOpen: boolean) {
