@@ -25,7 +25,7 @@ import { LIMIT_ERROR_MESSAGE, LIMIT_PARAM, parseLimitParam, serializeLimit } fro
 import { formatTime } from '@/utils';
 import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 import AppSidebar from '@/components/ui/app-sidebar/app-sidebar.svelte';
-import { translations, interpolate } from '$lib/i18n';
+import { translations, interpolate, locale } from '$lib/i18n';
 import {
 	PlatformType,
 	type LineOption,
@@ -33,6 +33,10 @@ import {
 	type StationDepartures
 } from '@/kvv-trias/types';
 import { getStationBanner } from '@/kvv-trias/disruptions';
+import { DEFAULT_STATION } from '@/stops/constants';
+import { absoluteUrl } from '@/site';
+import { stationDescription, stationH1, stationTitle } from '@/seo/station-meta';
+import { withQuery } from '@/url-query';
 
 const { data }: PageProps = $props();
 
@@ -45,6 +49,12 @@ const initial = untrack(() => data.model);
 const initialLines = untrack(() => data.lines);
 const initialLimit = untrack(() => data.limit);
 const initialStationLines = untrack(() => data.stationLines);
+
+// The search trigger shows the CSV display name when the stop is known; an
+// unknown legacy id falls back to whatever name TRIAS reports.
+let searchValue = $state(
+	untrack(() => data.station.displayName || initial.item?.stationName || '')
+);
 
 let stationId = $state(initial.stationId);
 let eventType = $state(initial.eventType);
@@ -116,6 +126,7 @@ $effect(() => {
 	departures = model.item;
 	error = model.error;
 	stationLines = loadedStationLines;
+	searchValue = data.station.displayName || model.item?.stationName || searchValue;
 
 	// `load` fetched this model with exactly the selection and limit above.
 	// Remember that, and invalidate client-side fetches that were in flight
@@ -142,22 +153,33 @@ $effect(() => {
 	const key = `${stationId}|${eventType}`;
 	if (key === loadedKey) return;
 
-	const params: Record<string, string> = { stationId, eventType };
+	const [loadedStationId] = loadedKey.split('|');
+	const stationChanged = stationId !== loadedStationId;
+	const params: string[][] = [];
+
+	// `dep` is the default view: it never appears in a generated URL.
+	if (eventType === 'arr') params.push(['eventType', 'arr']);
 
 	// A station change drops the line filter (the new station has its own
 	// lines); a departure/arrival switch keeps it in the URL.
-	const [loadedStationId] = loadedKey.split('|');
-	if (stationId === loadedStationId) {
+	if (!stationChanged) {
 		const serialized = serializeLines(selectedLines);
-		if (serialized) params[LINES_PARAM] = serialized;
+		if (serialized) params.push([LINES_PARAM, serialized]);
 	}
 
 	// The limit is a display setting, not tied to a station, so it survives
 	// both the station change and the departure/arrival switch.
 	const serializedLimit = serializeLimit(limit);
-	if (serializedLimit) params[LIMIT_PARAM] = serializedLimit;
+	if (serializedLimit) params.push([LIMIT_PARAM, serializedLimit]);
 
-	void goto(resolve(`/?${_serializeQuery(Object.entries(params))}`), { noScroll: true });
+	// The search bar navigates by link, so in practice only the
+	// departure/arrival switch reaches this effect. A station change from
+	// elsewhere falls back to the legacy query URL, which `load` redirects.
+	const path = stationChanged
+		? `/?${_serializeQuery([['stationId', stationId]])}`
+		: (data.station.canonicalPath ?? data.station.boardPath);
+
+	void goto(resolve(withQuery(path, _serializeQuery(params))), { noScroll: true });
 });
 
 // Toggling a line or changing the limit is a fetch, not just a display
@@ -205,9 +227,14 @@ $effect(() => {
 	urlSerializedLimit = serializedLimit;
 
 	// Rebuild from the address bar itself: it is the only source that
-	// reflects previous `replaceState` calls.
+	// reflects previous `replaceState` calls. The pathname is left untouched,
+	// so a slug page stays on its slug instead of reverting to `/`.
 	const others = [...new URLSearchParams(window.location.search)].filter(
-		([key]) => key !== LINES_PARAM && key !== LIMIT_PARAM
+		([key, value]) =>
+			key !== LINES_PARAM &&
+			key !== LIMIT_PARAM &&
+			// `eventType=dep` is the default and is never written back.
+			!(key === 'eventType' && value !== 'arr')
 	);
 	const params: string[][] = [...others];
 	if (serialized) params.push([LINES_PARAM, serialized]);
@@ -215,11 +242,10 @@ $effect(() => {
 
 	const query = _serializeQuery(params);
 	if (query !== window.location.search.slice(1)) {
-		replaceState(resolve(query ? `/?${query}` : '/'), {});
+		replaceState(resolve(withQuery(window.location.pathname, query)), {});
 	}
 });
 
-let stationName = $derived(departures?.stationName ?? '');
 let departuresToShow = $derived(_filterDepartures(departures, selectedLines, selectedPlatforms));
 // Rows paired with keys that survive a refresh, so Svelte reuses the row
 // components instead of rebuilding them and closing whatever is open in one.
@@ -243,6 +269,46 @@ const view = $derived(
 		hasStopWideMessage: banner.messages.length > 0
 	})
 );
+// A page may only be indexed when it shows a real, known stop in the default
+// departure view and no error stands in for the board. Arrivals stay noindex
+// until they get their own paths; the same goes for legacy unknown ids.
+const noindex = $derived(
+	!data.station.known || eventType === 'arr' || error !== null || view === 'unknownStation'
+);
+const isHomeStop = $derived(data.station.gid === DEFAULT_STATION);
+const seo = $derived.by(() => {
+	const input = {
+		known: data.station.known,
+		isRoot: isHomeStop,
+		stopName: data.station.stopName,
+		placeName: data.station.placeName,
+		displayName: data.station.displayName,
+		lines: data.station.lines,
+		eventType,
+		translations: $translations.page
+	};
+
+	return {
+		title: stationTitle(input),
+		h1: stationH1(input),
+		description: stationDescription(input)
+	};
+});
+const canonicalUrl = $derived(
+	absoluteUrl(resolve(data.station.canonicalPath ?? data.station.boardPath))
+);
+// Filtered departure pages canonicalize to the clean stop URL, but sharing
+// should still link to the view the user is looking at.
+const shareUrl = $derived(
+	absoluteUrl(
+		resolve(
+			data.station.canonicalPath
+				? withQuery(data.station.canonicalPath, eventType === 'arr' ? 'eventType=arr' : '')
+				: data.station.boardPath
+		)
+	)
+);
+const ogImageUrl = $derived(absoluteUrl('/og-image.png'));
 const platformNames = $derived(stationPlatforms);
 const lineOptions = $derived(
 	_lineFilterOptions(_mergeLineOptions(stationLines, liveLineOptions), selectedLines)
@@ -329,15 +395,27 @@ function platformName(platformInfo: Platform): string {
 </script>
 
 <svelte:head>
-	<title
-		>{stationName ? interpolate($translations.page.titleWithStation, { stationName }) : $translations.page.titleWithoutStation}</title
-	>
-	<meta
-		name="description"
-		content={stationName
-			? interpolate($translations.page.metaDescriptionWithStation, { stationName })
-			: $translations.page.metaDescriptionWithoutStation}
-	/>
+	<title>{seo.title}</title>
+	<meta name="description" content={seo.description} />
+	{#if noindex}
+		<meta name="robots" content="noindex,follow" />
+	{:else}
+		<link rel="canonical" href={canonicalUrl} />
+	{/if}
+	<meta property="og:title" content={seo.title} />
+	<meta property="og:description" content={seo.description} />
+	<meta property="og:url" content={shareUrl} />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="F.A.R.T." />
+	<meta property="og:locale" content={$locale === 'de' ? 'de_DE' : 'en_GB'} />
+	<meta property="og:image" content={ogImageUrl} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content={seo.title} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={seo.title} />
+	<meta name="twitter:description" content={seo.description} />
+	<meta name="twitter:image" content={ogImageUrl} />
 </svelte:head>
 
 <Sidebar.Provider
@@ -364,7 +442,11 @@ function platformName(platformInfo: Platform): string {
 			class="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[#a8082e] px-4 py-3 shadow-sm"
 		>
 			<div class="flex w-full min-w-0 flex-1 items-center">
-				<SearchBar bind:selectedId={stationId} bind:selectedValue={stationName} />
+				<SearchBar
+					bind:selectedId={stationId}
+					bind:selectedValue={searchValue}
+					selectedPath={data.station.boardPath}
+				/>
 			</div>
 
 			<div class="flex shrink-0 items-center gap-2">
@@ -377,6 +459,13 @@ function platformName(platformInfo: Platform): string {
 
 		<!-- Departure Display Area -->
 		<div class="w-full p-4 sm:p-6">
+			<!--
+				The page needs a heading for search engines and screen readers, but
+				the board itself is the title: the search bar already names the stop.
+				A visible "Abfahrten am …" would only repeat it.
+			-->
+			<h1 class="sr-only">{seo.h1}</h1>
+
 			<!-- Station-level disruptions (closed stop, construction work, ...) -->
 			<DisruptionBanner banner={banner} />
 

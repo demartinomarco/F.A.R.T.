@@ -3,10 +3,18 @@ import type { GeoPoint, SearchResult } from '@/stops-search/types';
 
 export function getSelectedStopItem(
 	selectedId: string,
-	selectedValue: string
+	selectedValue: string,
+	selectedPath = '/'
 ): SearchResult | null {
 	if (!selectedId) return null;
-	return { value: selectedId, label: selectedValue, placeName: '', stopName: '' };
+	return {
+		value: selectedId,
+		label: selectedValue,
+		placeName: '',
+		stopName: '',
+		slug: '',
+		path: selectedPath
+	};
 }
 
 export function formatDistance(distanceKm?: number): string {
@@ -42,9 +50,10 @@ export function getCurrentLocation(cache: boolean = false): Promise<GeoPoint> {
 export async function fetchDefaultStops(
 	selectedId: string,
 	selectedValue: string,
-	clientLocation?: GeoPoint
+	clientLocation?: GeoPoint,
+	selectedPath = '/'
 ): Promise<SearchResult[]> {
-	const selected = getSelectedStopItem(selectedId, selectedValue);
+	const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
 
 	if (clientLocation) {
 		const nearest = await searchStops('', clientLocation);

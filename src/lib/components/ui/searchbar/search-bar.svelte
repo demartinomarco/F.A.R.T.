@@ -2,7 +2,6 @@
 import CheckIcon from '@lucide/svelte/icons/check';
 import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
 import MapPinIcon from '@lucide/svelte/icons/map-pin';
-import { tick } from 'svelte';
 import * as Command from '@/components/ui/command';
 import * as Popover from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -19,7 +18,7 @@ import {
 import { searchStops } from '@/stops-search';
 import type { GeoPoint, SearchResult } from '@/stops-search/types';
 
-let { selectedId = $bindable(), selectedValue = $bindable() } = $props();
+let { selectedId = $bindable(), selectedValue = $bindable(), selectedPath = '/' } = $props();
 
 let open = $state(false);
 let loadingLocation = $state(false);
@@ -34,7 +33,7 @@ async function loadDefaultStops() {
 		await useMyLocation(true);
 		return;
 	}
-	stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation);
+	stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
 }
 
 async function useMyLocation(cache: boolean = false) {
@@ -42,10 +41,10 @@ async function useMyLocation(cache: boolean = false) {
 	try {
 		clientLocation = await getCurrentLocation(cache);
 		locationError = false;
-		stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation);
+		stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
 	} catch {
 		locationError = true;
-		const selected = getSelectedStopItem(selectedId, selectedValue);
+		const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
 		if (selected && stops.length === 0) stops = [selected];
 	} finally {
 		loadingLocation = false;
@@ -64,11 +63,6 @@ function handleOpenChange(isOpen: boolean) {
 	if (isOpen) {
 		loadDefaultStops();
 	}
-}
-
-function closeAndFocusTrigger() {
-	open = false;
-	tick().then(() => triggerRef.focus());
 }
 
 let prevId = $state(selectedId);
@@ -133,14 +127,9 @@ $effect(() => {
 							</span>
 						{/if}
 						{#each stops as stop (stop.value)}
-							<Command.Item
-								value={stop.value}
-								onSelect={() => {
-									selectedId = stop.value;
-									selectedValue = stop.label;
-									closeAndFocusTrigger();
-								}}
-							>
+							<!-- A real anchor: middle-click and open-in-new-tab work, and
+							     the crawler sees the same stop URL the server serves. -->
+							<Command.LinkItem value={stop.value} href={stop.path} onSelect={() => (open = false)}>
 								<CheckIcon
 									class={cn('mr-2 h-4 w-4 shrink-0', selectedId !== stop.value && 'opacity-0')}
 								/>
@@ -150,7 +139,7 @@ $effect(() => {
 										{formatDistance(stop.distanceKm)}
 									</span>
 								{/if}
-							</Command.Item>
+							</Command.LinkItem>
 						{/each}
 					</Command.Group>
 				{/key}

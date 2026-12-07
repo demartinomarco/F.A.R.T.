@@ -5,6 +5,7 @@ import type { EventType } from '@/kvv-trias/types';
 import { isKvvTriasError } from '@/kvv-trias/errors';
 import { LIMIT_ERROR_MESSAGE, LIMIT_PARAM, parseLimitStrict } from '@/limit-param';
 import { parseLinesParam } from '@/lines-param';
+import { DEFAULT_STATION } from '@/stops/constants';
 
 function parseEventType(v: string | null): EventType {
 	return v === 'arr' ? 'arr' : 'dep';
@@ -21,7 +22,7 @@ function json(body: unknown, status = 200, headers: HeadersInit = {}) {
 }
 
 export const GET: RequestHandler = async ({ url }) => {
-	const stationId = url.searchParams.get('stationId') ?? 'de:08212:89';
+	const stationId = url.searchParams.get('stationId') ?? DEFAULT_STATION;
 	const eventType = parseEventType(url.searchParams.get('eventType'));
 	// Unlike the page (which normalises a hostile URL into a bounded value, so a
 	// bookmark never breaks), the endpoint rejects malformed or out-of-range

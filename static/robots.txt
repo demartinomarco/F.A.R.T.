@@ -1,3 +1,5 @@
-# allow crawling everything by default
+# allow crawling everything except the JSON API
 User-agent: *
-Disallow:
+Disallow: /api/
+
+Sitemap: https://fart.somethings.dev/sitemap.xml
