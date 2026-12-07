@@ -15,8 +15,8 @@ export function serializeQuery(params: readonly (readonly string[])[]): string {
 }
 
 /**
- * Appends a serialized query string to a path that may already carry one
- * (the legacy unknown-station page keeps its `stationId` in the query).
+ * Appends a serialized query string to a path that may already carry one,
+ * reusing the existing `?` when the path is already a query URL.
  */
 export function withQuery(path: string, query: string): string {
 	if (!query) return path;

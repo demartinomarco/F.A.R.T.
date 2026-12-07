@@ -35,10 +35,8 @@ describe('stop route load', () => {
 		const { data } = await run('/');
 
 		expect(data?.station.gid).toBe('de:08212:89');
-		expect(data?.station.known).toBe(true);
 		expect(data?.station.displayName).toBe('Hauptbahnhof (Vorplatz), Karlsruhe');
 		expect(data?.station.canonicalPath).toBe('/');
-		expect(data?.station.boardPath).toBe('/');
 	});
 
 	it('301s a known legacy station id to its slug', async () => {
@@ -99,13 +97,13 @@ describe('stop route load', () => {
 		}
 	});
 
-	it('keeps an unknown legacy station id working but non-canonical', async () => {
-		const { data } = await run('/?stationId=de:08212:999999');
+	it('404s an unknown legacy station id like an unknown slug', async () => {
+		for (const id of ['de:08212:999999', 'foo', '<script>']) {
+			const result = await run(`/?stationId=${encodeURIComponent(id)}`);
 
-		expect(data?.station.gid).toBe('de:08212:999999');
-		expect(data?.station.known).toBe(false);
-		expect(data?.station.canonicalPath).toBeNull();
-		expect(data?.station.boardPath).toBe('/?stationId=de:08212:999999');
+			expect(isHttpError(result.thrown), `${id} did not 404`).toBe(true);
+			if (isHttpError(result.thrown)) expect(result.thrown.status).toBe(404);
+		}
 	});
 
 	it('lets a slug path win over a stale stationId parameter', async () => {

@@ -6,7 +6,9 @@ export function getSelectedStopItem(
 	selectedValue: string,
 	selectedPath = '/'
 ): SearchResult | null {
-	if (!selectedId) return null;
+	// Unknown/legacy ids carry no name. Pinning one would put a blank, unlabeled
+	// row in the results that only links back to the same invalid URL.
+	if (!selectedId || !selectedValue?.trim()) return null;
 	return {
 		value: selectedId,
 		label: selectedValue,

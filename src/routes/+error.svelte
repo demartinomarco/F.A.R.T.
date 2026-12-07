@@ -10,11 +10,13 @@ import { popularStops } from '@/stops/popular';
 
 // This is the root error boundary, so it also covers the main page. When the
 // crash happens on `/` itself a "home" link would only reload the page that
-// just broke, so offer a reload there; on any other route (and on a 404) the
-// useful escape is back to a known-good start page. `page.url.pathname` and
-// `resolve('/')` both carry the base path, so the comparison is base-safe.
-const isHome = $derived(page.url.pathname === resolve('/'));
+// just broke, so offer a reload there — but a 404 at `/` (an invalid
+// `?stationId=…`) is not a broken board: a home link drops the bad query and
+// lands on the working home page, so it gets the same home icon as every other
+// 404. `page.url.pathname` and `resolve('/')` both carry the base path, so the
+// comparison is base-safe.
 const isNotFound = $derived(page.status === 404);
+const isHome = $derived(page.url.pathname === resolve('/') && !isNotFound);
 const title = $derived(isNotFound ? $translations.error.notFoundTitle : $translations.error.title);
 </script>
 

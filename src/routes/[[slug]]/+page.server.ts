@@ -18,13 +18,10 @@ import { serializeQuery, withQuery } from '@/url-query';
 /** Everything the board and `<svelte:head>` need to know about the stop. */
 export type StationData = {
 	gid: string;
-	known: boolean;
-	/** Canonical slug, or null for a legacy station id that is not in the CSV. */
-	slug: string | null;
-	/** Canonical path (`/` for the home stop), or null when the stop is unknown. */
-	canonicalPath: string | null;
-	/** The path the board is currently served at; also the search fallback. */
-	boardPath: string;
+	/** Canonical slug of a stop in the directory. */
+	slug: string;
+	/** Canonical path (`/` for the home stop); also the search fallback. */
+	canonicalPath: string;
 	placeName: string;
 	stopName: string;
 	displayName: string;
@@ -55,30 +52,13 @@ function knownStation(stop: StopRow): StationData {
 
 	return {
 		gid: stop.gid,
-		known: true,
 		slug: slugForStop(stop),
 		canonicalPath,
-		boardPath: canonicalPath,
 		placeName: stop.place_name,
 		stopName: stop.stop_name,
 		displayName: displayNameForStop(stop),
 		lines: linesForStop(stop.gid).map((line) => line.name),
 		geo: geoForStop(stop)
-	};
-}
-
-function legacyStation(gid: string): StationData {
-	return {
-		gid,
-		known: false,
-		slug: null,
-		canonicalPath: null,
-		boardPath: `/?${serializeQuery([['stationId', gid]])}`,
-		placeName: '',
-		stopName: '',
-		displayName: '',
-		lines: [],
-		geo: null
 	};
 }
 
@@ -100,17 +80,16 @@ export const load: PageServerLoad = ({ url, params }) => {
 		return { station: knownStation(stop) };
 	}
 
-	// Legacy `/?stationId=…` bookmarks: consolidate every known stop on its
-	// canonical URL. Unknown (but still valid) ids keep working below.
+	// Legacy `/?stationId=…` bookmarks: a known id is consolidated on its
+	// canonical URL. An id outside the directory is the same invalid stop
+	// reference as an unknown slug, so it gets the same real 404 instead of a
+	// second board variant carrying an "ID is invalid" error.
 	const requestedId = url.searchParams.get('stationId');
 	if (requestedId) {
 		const stop = getStopByGid(requestedId);
+		if (!stop) error(404, 'Stop not found');
 
-		if (stop) {
-			redirect(301, redirectTarget(canonicalPathForStop(stop), url));
-		}
-
-		return { station: legacyStation(requestedId) };
+		redirect(301, redirectTarget(canonicalPathForStop(stop), url));
 	}
 
 	const homeStop = getStopByGid(DEFAULT_STATION);

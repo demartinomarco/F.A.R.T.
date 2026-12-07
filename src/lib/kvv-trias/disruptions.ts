@@ -12,7 +12,14 @@ export type StationBanner = {
  * importance. Defensive: tolerates payloads that (still) lack the new fields.
  */
 export function getStationBanner(departures: StationDepartures | null): StationBanner {
-	if (!departures) return { messages: [], situations: [] };
+	const empty: StationBanner = { messages: [], situations: [] };
+	if (!departures) return empty;
+
+	// An unknown stop answers with a machine message (usually -4030) and an
+	// empty stationName. That means the *stop id* is not known, not that a known
+	// stop is closed — showing the closure banner above "ID is invalid" would
+	// contradict the error the board shows for the same response.
+	if (!departures.stationName?.trim()) return empty;
 
 	const messages: StationMessage[] = [];
 	const seenMessages = new Set<string>();

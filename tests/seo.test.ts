@@ -57,6 +57,21 @@ test.describe('SEO routes', () => {
 		await expect(
 			page.getByRole('link', { name: 'Alle Haltestellen', exact: true })
 		).toHaveAttribute('href', /\/haltestellen$/);
+		await expect(page.getByText('Neu laden', { exact: true })).toHaveCount(0);
+	});
+
+	test('an unknown station id gets the same 404 page as an unknown slug', async ({ page }) => {
+		const response = await page.goto('/?stationId=de:08212:9999999');
+
+		expect(response?.status()).toBe(404);
+		await expect(page).toHaveTitle('Haltestelle nicht gefunden | F.A.R.T.');
+		await expect(page.locator('h1')).toHaveText('Haltestelle nicht gefunden');
+		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
+		await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+		await expect(
+			page.getByRole('link', { name: 'Alle Haltestellen', exact: true })
+		).toHaveAttribute('href', /\/haltestellen$/);
+		await expect(page.getByText('Neu laden', { exact: true })).toHaveCount(0);
 	});
 
 	test('the sitemap contains the directory and every canonical stop URL', async ({ request }) => {

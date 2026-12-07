@@ -53,8 +53,8 @@ const initialLines = untrack(() => data.lines);
 const initialLimit = untrack(() => data.limit);
 const initialStationLines = untrack(() => data.stationLines);
 
-// The search trigger shows the CSV display name when the stop is known; an
-// unknown legacy id falls back to whatever name TRIAS reports.
+// The search trigger always shows the directory display name: unknown slugs
+// and unknown legacy ids 404 in +page.server.ts before the board renders.
 let searchValue = $state(
 	untrack(() => data.station.displayName || initial.item?.stationName || '')
 );
@@ -180,7 +180,7 @@ $effect(() => {
 	// elsewhere falls back to the legacy query URL, which `load` redirects.
 	const path = stationChanged
 		? `/?${_serializeQuery([['stationId', stationId]])}`
-		: (data.station.canonicalPath ?? data.station.boardPath);
+		: data.station.canonicalPath;
 
 	void goto(resolve(withQuery(path, _serializeQuery(params))), { noScroll: true });
 });
@@ -272,16 +272,17 @@ const view = $derived(
 		hasStopWideMessage: banner.messages.length > 0
 	})
 );
-// A page may only be indexed when it shows a real, known stop in the default
+// A page may only be indexed when it shows a real stop in the default
 // departure view and no error stands in for the board. Arrivals stay noindex
-// until they get their own paths; the same goes for legacy unknown ids.
-const noindex = $derived(
-	!data.station.known || eventType === 'arr' || error !== null || view === 'unknownStation'
-);
+// until they get their own paths; a response with an empty station name is an
+// unknown stop too, even though the URL itself resolved to a directory entry.
+const noindex = $derived(eventType === 'arr' || error !== null || view === 'unknownStation');
 const isHomeStop = $derived(data.station.gid === DEFAULT_STATION);
 const seo = $derived.by(() => {
 	const input = {
-		known: data.station.known,
+		// Every stop reaching the board is in the directory; unknown ids 404
+		// before this component renders.
+		known: true,
 		isRoot: isHomeStop,
 		stopName: data.station.stopName,
 		placeName: data.station.placeName,
@@ -297,12 +298,9 @@ const seo = $derived.by(() => {
 		description: stationDescription(input)
 	};
 });
-const canonicalUrl = $derived(
-	absoluteUrl(resolve(data.station.canonicalPath ?? data.station.boardPath))
-);
+const canonicalUrl = $derived(absoluteUrl(resolve(data.station.canonicalPath)));
 // Only an indexable known stop has a stable identity worth describing to search
-// engines; arrivals, the legacy id fallback and error states stay without
-// structured data.
+// engines; arrivals and error states stay without structured data.
 const structuredData = $derived(
 	!noindex
 		? serializeJsonLd(
@@ -323,11 +321,7 @@ const structuredData = $derived(
 // should still link to the view the user is looking at.
 const shareUrl = $derived(
 	absoluteUrl(
-		resolve(
-			data.station.canonicalPath
-				? withQuery(data.station.canonicalPath, eventType === 'arr' ? 'eventType=arr' : '')
-				: data.station.boardPath
-		)
+		resolve(withQuery(data.station.canonicalPath, eventType === 'arr' ? 'eventType=arr' : ''))
 	)
 );
 const ogImageUrl = $derived(absoluteUrl('/og-image.png'));
@@ -468,7 +462,7 @@ function platformName(platformInfo: Platform): string {
 				<SearchBar
 					bind:selectedId={stationId}
 					bind:selectedValue={searchValue}
-					selectedPath={data.station.boardPath}
+					selectedPath={data.station.canonicalPath}
 				/>
 			</div>
 

@@ -35,6 +35,21 @@ describe('getStationBanner', () => {
 		expect(getStationBanner(board())).toEqual({ messages: [], situations: [] });
 	});
 
+	it('reports nothing for an unknown stop with an empty station name', () => {
+		// TRIAS answers an unknown stop id with -4030 too. The board renders
+		// "ID is invalid" for that response, so a closure banner would claim
+		// the opposite right above it.
+		const banner = getStationBanner(
+			board({
+				stationName: '',
+				errorMessages: [{ code: '-4030', text: 'STOPEVENT_NOEVENTFOUND' }],
+				stationSituations: [situation('ORPHAN', { summary: 'Construction work' })]
+			})
+		);
+
+		expect(banner).toEqual({ messages: [], situations: [] });
+	});
+
 	it('carries machine messages through, deduplicated by text', () => {
 		// TRIAS repeats the same message per requested mode; two identical red
 		// chips above the board is one too many.
