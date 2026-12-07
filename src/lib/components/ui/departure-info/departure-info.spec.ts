@@ -153,6 +153,39 @@ describe('departure-info', () => {
 
 			expect(countdownText(d, now, strings)).toBe('12:39');
 		});
+
+		// The boundary the countdown switches at: ten minutes is the last value
+		// shown as a countdown, eleven minutes is already far enough to show the
+		// clock time instead. Pinning both sides so the two never blur together.
+		it('counts the moment a ride is exactly ten minutes out', () => {
+			const d = {
+				plannedTime: new Date('2024-06-01T12:15:00Z'),
+				realTime: new Date('2024-06-01T12:15:00Z')
+			} as any;
+			const now = new Date('2024-06-01T12:05:00Z'); // diff = 10
+			expect(countdownText(d, now, strings)).toBe('10 Min');
+		});
+
+		it('shows the clock time once a ride is eleven minutes out', () => {
+			const d = {
+				plannedTime: new Date('2024-06-01T12:16:00Z'),
+				realTime: new Date('2024-06-01T12:16:00Z')
+			} as any;
+			const now = new Date('2024-06-01T12:05:00Z'); // diff = 11
+			expect(countdownText(d, now, strings)).toBe('12:16');
+		});
+
+		it('reads "now" from any clock, not only a Date', () => {
+			// The board's shared clock is not a Date — it only tells the time.
+			// countdownText has to work against that one-method contract, which is
+			// what lets a row follow the shared clock instead of freezing a Date.
+			const d = {
+				plannedTime: new Date('2024-06-01T12:10:00Z'),
+				realTime: new Date('2024-06-01T12:10:00Z')
+			} as any;
+			const fakeNow = { getTime: () => Date.UTC(2024, 5, 1, 12, 5) }; // diff = 5
+			expect(countdownText(d, fakeNow, strings)).toBe('5 Min');
+		});
 	});
 
 	describe('cancelled departures', () => {

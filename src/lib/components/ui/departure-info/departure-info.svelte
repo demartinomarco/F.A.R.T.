@@ -19,10 +19,14 @@ import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import Ban from '@lucide/svelte/icons/ban';
 import Bus from '@lucide/svelte/icons/bus';
 import TramFront from '@lucide/svelte/icons/tram-front';
+import { clock, type Clock } from '$lib/clock.svelte.js';
 import type { Departure } from '@/kvv-trias/types';
 
-let { departure }: { departure: Departure } = $props();
-const now = $state(new Date());
+// `now` defaults to the board's shared, self-ticking clock so a row keeps its
+// countdown moving while the page stays open — a tram that was "9:45" becomes
+// "5 min" on its own, not only after a reload. A caller may pass its own clock
+// (a fixed `Date`, a controllable one in tests); it only has to tell the time.
+let { departure, now = clock }: { departure: Departure; now?: Clock } = $props();
 
 // A rail replacement runs as a bus even though the feed reports the mode of the
 // replaced line, and `Mode/Name` arrives as `Stadtbus`/`Regionalbus` rather than
