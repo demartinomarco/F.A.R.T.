@@ -1,6 +1,7 @@
 <script lang="ts" module>
-import { tv, type VariantProps } from 'tailwind-variants';
-export const sheetVariants = tv({
+import { createVariants } from '$lib/variants';
+
+const sheetConfig = {
 	base: 'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500',
 	variants: {
 		side: {
@@ -15,9 +16,11 @@ export const sheetVariants = tv({
 	defaultVariants: {
 		side: 'right'
 	}
-});
+} as const;
 
-export type Side = VariantProps<typeof sheetVariants>['side'];
+export const sheetVariants = createVariants(sheetConfig);
+
+export type Side = keyof (typeof sheetConfig)['variants']['side'];
 </script>
 
 <script lang="ts">
