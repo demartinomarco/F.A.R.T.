@@ -28,6 +28,9 @@ describe('GET /haltestellen', () => {
 
 		const karlsruhe = data.places.find((place) => place.name === 'Karlsruhe');
 		expect(karlsruhe?.stops.some((stop) => stop.path === '/karlsruhe-kronenplatz')).toBe(true);
+		expect(
+			karlsruhe?.stops.some((stop) => stop.displayName === 'Kronenplatz (Oberfläche), Karlsruhe')
+		).toBe(true);
 		expect(karlsruhe?.anchor).toBe('ort-karlsruhe');
 		expect(karlsruhe?.path).toBe('/haltestellen#ort-karlsruhe');
 	});
@@ -36,5 +39,10 @@ describe('GET /haltestellen', () => {
 		const data = await loadDirectory('en');
 
 		expect(data.title).toBe('All stops');
+		const karlsruhe = data.places.find((place) => place.name === 'Karlsruhe');
+		expect(
+			karlsruhe?.stops.some((stop) => stop.displayName === 'Kronenplatz (Surface), Karlsruhe')
+		).toBe(true);
+		expect(karlsruhe?.stops.some((stop) => stop.displayName.includes('Oberfläche'))).toBe(false);
 	});
 });

@@ -27,7 +27,7 @@ describe('station title', () => {
 
 	it('has a dedicated home title', () => {
 		expect(stationTitle({ ...kronenplatz, isRoot: true })).toBe(
-			'Karlsruhe Hauptbahnhof – Abfahrten live | F.A.R.T.'
+			'Karlsruhe Hauptbahnhof (Vorplatz) – Abfahrten live | F.A.R.T.'
 		);
 	});
 
@@ -49,7 +49,7 @@ describe('station H1', () => {
 
 	it('has a dedicated home heading', () => {
 		expect(stationH1({ ...kronenplatz, isRoot: true })).toBe(
-			'Abfahrten am Karlsruher Hauptbahnhof'
+			'Abfahrten am Karlsruher Hauptbahnhof (Vorplatz)'
 		);
 	});
 

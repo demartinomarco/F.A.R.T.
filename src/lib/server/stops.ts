@@ -3,6 +3,16 @@ import { parse } from 'csv-parse/sync';
 import stopsCsv from '$lib/assets/kvv_stops.csv?raw';
 import stopSlugAliasesJson from '$lib/assets/stop-slug-aliases.json';
 import { DEFAULT_STATION } from '@/stops/constants';
+import { getTranslations, type Locale } from '$lib/i18n';
+import { localizeStopDisplayName } from '@/stops/labels';
+import {
+	displayNameOverrideForGid,
+	groupForGid,
+	modesForGid,
+	shortNameForGid,
+	slugOverrides,
+	type StopMode
+} from '@/stops/metadata';
 import {
 	assignStopSlugs,
 	directoryPathForPlace,
@@ -30,7 +40,7 @@ export const stopsIdNameMap = new Map<string, StopRow>(stops.map((s) => [s.gid, 
 
 // Built from the same CSV the search index uses, so a stop's URL, search result
 // and server-rendered identity cannot drift apart.
-const stopSlugs = assignStopSlugs(stops);
+const stopSlugs = assignStopSlugs(stops, slugOverrides());
 
 export const stopsBySlug = new Map<string, StopRow>(stops.map((stop) => [slugForStop(stop), stop]));
 
@@ -68,8 +78,55 @@ export function canonicalPathForStop(stop: StopRow): string {
 	return pathForStop(stop.gid, slugForStop(stop));
 }
 
-export function displayNameForStop(stop: StopRow): string {
-	return formatStopDisplayName(stop.place_name, stop.stop_name);
+export function displayNameForStop(stop: StopRow, locale: Locale = 'de'): string {
+	const raw =
+		displayNameOverrideForGid(stop.gid) ?? formatStopDisplayName(stop.place_name, stop.stop_name);
+	return localizeStopDisplayName(raw, getTranslations(locale).stopNames);
+}
+
+export function shortNameForStop(stop: StopRow): string {
+	return shortNameForGid(stop.gid, stop.stop_name || stop.place_name);
+}
+
+export function modesForStop(stop: StopRow): StopMode[] {
+	return modesForGid(stop.gid);
+}
+
+export type StationGroupMember = {
+	gid: string;
+	displayName: string;
+	shortName: string;
+	modes: StopMode[];
+	path: string;
+	slug: string;
+};
+
+export type StationGroupInfo = {
+	id: string;
+	name: string;
+	primary: string;
+	members: StationGroupMember[];
+};
+
+export function stationGroupForStop(stop: StopRow, locale: Locale = 'de'): StationGroupInfo | null {
+	const group = groupForGid(stop.gid);
+	if (!group) return null;
+
+	const members = group.members
+		.map((gid) => getStopByGid(gid))
+		.filter((member): member is StopRow => member !== undefined)
+		.map((member) => ({
+			gid: member.gid,
+			displayName: displayNameForStop(member, locale),
+			shortName: shortNameForStop(member),
+			modes: modesForStop(member),
+			path: canonicalPathForStop(member),
+			slug: slugForStop(member)
+		}));
+
+	if (members.length < 2) return null;
+
+	return { id: group.id, name: group.name, primary: group.primary, members };
 }
 
 export type StopGeo = {
@@ -90,7 +147,6 @@ export function geoForStop(stop: StopRow): StopGeo | null {
 
 export type DirectoryStop = {
 	gid: string;
-	name: string;
 	displayName: string;
 	path: string;
 };
@@ -111,15 +167,14 @@ function compareNames(a: string, b: string): number {
  * directory page is deliberately a plain server-rendered list: it is the
  * crawl path that makes every stop reachable without JavaScript.
  */
-export const directoryPlaces: DirectoryPlace[] = (() => {
+export function directoryPlacesForLocale(locale: Locale = 'de'): DirectoryPlace[] {
 	const groups = new Map<string, DirectoryStop[]>();
 
 	for (const stop of stops) {
 		const group = groups.get(stop.place_name) ?? [];
 		group.push({
 			gid: stop.gid,
-			name: stop.stop_name,
-			displayName: displayNameForStop(stop),
+			displayName: displayNameForStop(stop, locale),
 			path: canonicalPathForStop(stop)
 		});
 		groups.set(stop.place_name, group);
@@ -131,8 +186,10 @@ export const directoryPlaces: DirectoryPlace[] = (() => {
 			name,
 			anchor: placeAnchorId(name),
 			path: directoryPathForPlace(name),
-			stops: placeStops.sort((a, b) => compareNames(a.name, b.name))
+			stops: placeStops.sort((a, b) => compareNames(a.displayName, b.displayName))
 		}));
-})();
+}
+
+export const directoryPlaces: DirectoryPlace[] = directoryPlacesForLocale('de');
 
 export { DEFAULT_STATION };

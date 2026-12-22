@@ -9,21 +9,27 @@ import { searchStops } from '@/stops-search';
 import { fetchDefaultStops, getSelectedStopItem } from './search-bar';
 
 const kronenplatz: SearchResult = {
+	type: 'stop',
 	value: 'de:08212:80',
 	label: 'Kronenplatz (Karlsruhe)',
+	shortLabel: 'Kronenplatz',
 	placeName: 'Karlsruhe',
 	stopName: 'Kronenplatz',
 	slug: 'karlsruhe-kronenplatz',
-	path: '/karlsruhe-kronenplatz'
+	path: '/karlsruhe-kronenplatz',
+	modes: ['tram']
 };
 
 const marktplatz: SearchResult = {
+	type: 'stop',
 	value: 'de:08212:83',
 	label: 'Marktplatz (Karlsruhe)',
+	shortLabel: 'Marktplatz',
 	placeName: 'Karlsruhe',
 	stopName: 'Marktplatz',
 	slug: 'karlsruhe-marktplatz',
-	path: '/karlsruhe-marktplatz'
+	path: '/karlsruhe-marktplatz',
+	modes: ['tram']
 };
 
 const location = { lat: 49.0069, lon: 8.4037 };
@@ -42,12 +48,15 @@ describe('getSelectedStopItem', () => {
 
 	it('keeps a named selected stop so it stays selectable in the results', () => {
 		expect(getSelectedStopItem('de:08212:80', kronenplatz.label, kronenplatz.path)).toEqual({
+			type: 'stop',
 			value: 'de:08212:80',
 			label: kronenplatz.label,
+			shortLabel: kronenplatz.label,
 			placeName: '',
 			stopName: '',
 			slug: '',
-			path: '/karlsruhe-kronenplatz'
+			path: '/karlsruhe-kronenplatz',
+			modes: []
 		});
 	});
 });
@@ -67,17 +76,25 @@ describe('fetchDefaultStops', () => {
 	});
 
 	it('pins a named selected stop and drops it from the nearest list', async () => {
-		const sameStop = { ...kronenplatz, value: 'de:08212:89', label: 'Hauptbahnhof (Vorplatz)' };
+		const sameStop = {
+			...kronenplatz,
+			value: 'de:08212:89',
+			label: 'Hauptbahnhof (Vorplatz)',
+			shortLabel: 'Hauptbahnhof (Vorplatz)'
+		};
 		vi.mocked(searchStops).mockResolvedValueOnce([sameStop, marktplatz]);
 
 		await expect(fetchDefaultStops('de:08212:89', sameStop.label, location, '/')).resolves.toEqual([
 			{
+				type: 'stop',
 				value: 'de:08212:89',
 				label: sameStop.label,
+				shortLabel: sameStop.label,
 				placeName: '',
 				stopName: '',
 				slug: '',
-				path: '/'
+				path: '/',
+				modes: []
 			},
 			marktplatz
 		]);

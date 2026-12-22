@@ -4,17 +4,17 @@ import { load } from './+page.server';
 
 type LoadEvent = Parameters<typeof load>[0];
 
-function event(path: string, slug?: string): LoadEvent {
+function event(path: string, slug?: string, locale: 'de' | 'en' = 'de'): LoadEvent {
 	return {
 		url: new URL(path, 'https://fart.somethings.dev'),
 		params: { slug },
-		locals: { locale: 'de', theme: 'system' }
+		locals: { locale, theme: 'system' }
 	} as unknown as LoadEvent;
 }
 
-async function run(path: string, slug?: string) {
+async function run(path: string, slug?: string, locale: 'de' | 'en' = 'de') {
 	try {
-		return { data: await load(event(path, slug)) };
+		return { data: await load(event(path, slug, locale)) };
 	} catch (thrown) {
 		return { thrown };
 	}
@@ -35,8 +35,61 @@ describe('stop route load', () => {
 		const { data } = await run('/');
 
 		expect(data?.station.gid).toBe('de:08212:89');
-		expect(data?.station.displayName).toBe('Hauptbahnhof (Vorplatz), Karlsruhe');
+		expect(data?.station.displayName).toBe('Karlsruhe Hauptbahnhof (Vorplatz)');
 		expect(data?.station.canonicalPath).toBe('/');
+	});
+
+	it('serves renamed canonical paths and redirects old slugs in one hop', async () => {
+		const durlach = await run('/karlsruhe-durlach', 'karlsruhe-durlach');
+		expect(durlach.data?.station.gid).toBe('de:08212:801');
+
+		await expectRedirect(
+			'/durlach-karlsruhe-durlach?eventType=arr&lines=S4&limit=20',
+			'/karlsruhe-durlach?eventType=arr&lines=S4&limit=20',
+			'durlach-karlsruhe-durlach'
+		);
+		await expectRedirect('/karlsruhe-westbahnhof', '/karlsruhe-west-bus', 'karlsruhe-westbahnhof');
+		await expectRedirect('/karlsruhe-hbf', '/karlsruhe-hauptbahnhof', 'karlsruhe-hbf');
+		await expectRedirect('/groetzingen-bahnhof', '/groetzingen', 'groetzingen-bahnhof');
+
+		const westBus = await run('/karlsruhe-west-bus', 'karlsruhe-west-bus');
+		expect(westBus.data?.station.gid).toBe('de:08212:6005');
+	});
+
+	it('returns the curated station group and modes for the home stop', async () => {
+		const { data } = await run('/');
+		expect(data?.station.group?.name).toBe('Karlsruhe Hauptbahnhof');
+		expect(data?.station.group?.members.map((member: { gid: string }) => member.gid)).toEqual([
+			'de:08212:90',
+			'de:08212:89',
+			'de:08212:88'
+		]);
+		expect(data?.station.group?.members.map((member: { path: string }) => member.path)).toEqual([
+			'/karlsruhe-hauptbahnhof',
+			'/',
+			'/karlsruhe-hauptbahnhof-sued'
+		]);
+		expect(data?.station.modes).toEqual(['sbahn', 'tram', 'bus']);
+	});
+
+	it('returns group siblings for a grouped stop and none for standalone stops', async () => {
+		const durlach = await run('/durlach-bahnhof', 'durlach-bahnhof');
+		expect(
+			durlach.data?.station.group?.members.map((member: { gid: string }) => member.gid)
+		).toEqual(['de:08212:801', 'de:08212:802']);
+
+		const kronenplatz = await run('/karlsruhe-kronenplatz', 'karlsruhe-kronenplatz');
+		expect(kronenplatz.data?.station.group?.name).toBe('Karlsruhe Kronenplatz');
+
+		const grötzingen = await run('/groetzingen', 'groetzingen');
+		expect(grötzingen.data?.station.group).toBeNull();
+	});
+
+	it('localizes curated generic words in display names for English', async () => {
+		const result = await run('/karlsruhe-kronenplatz', 'karlsruhe-kronenplatz', 'en');
+		expect(result.data?.station.displayName).toBe('Kronenplatz (Surface), Karlsruhe');
+		const home = await run('/', undefined, 'en');
+		expect(home.data?.station.displayName).toBe('Karlsruhe Central station (Forecourt)');
 	});
 
 	it('301s a known legacy station id to its slug', async () => {

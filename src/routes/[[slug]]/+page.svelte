@@ -7,6 +7,7 @@ import { resolve } from '$app/paths';
 import type { PageProps } from './$types';
 import DepartureInfo from '@/components/ui/departure-info/departure-info.svelte';
 import DisruptionBanner from '@/components/ui/disruption-banner/disruption-banner.svelte';
+import StationGroupSwitcher from '@/components/ui/station-group-switcher/station-group-switcher.svelte';
 import {
 	_extractPlatformNames,
 	_extractLineOptions,
@@ -326,6 +327,28 @@ const shareUrl = $derived(
 );
 const ogImageUrl = $derived(absoluteUrl('/og-image.png'));
 const platformNames = $derived(stationPlatforms);
+const groupSwitcher = $derived.by(() => {
+	const group = data.station.group;
+	if (!group) return null;
+
+	const params: string[][] = [];
+	if (eventType === 'arr') params.push(['eventType', 'arr']);
+	const serializedLimit = serializeLimit(limit);
+	if (serializedLimit) params.push([LIMIT_PARAM, serializedLimit]);
+	const query = _serializeQuery(params);
+
+	return {
+		groupName: group.name,
+		query,
+		members: group.members.map((member) => ({
+			gid: member.gid,
+			shortName: member.shortName,
+			displayName: member.displayName,
+			modes: member.modes,
+			path: member.path
+		}))
+	};
+});
 const lineOptions = $derived(
 	_lineFilterOptions(_mergeLineOptions(stationLines, liveLineOptions), selectedLines)
 );
@@ -456,7 +479,7 @@ function platformName(platformInfo: Platform): string {
 	>
 		<!-- Top Bar Header -->
 		<div
-			class="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[#a8082e] px-4 py-3 shadow-sm"
+			class="sticky top-0 z-10 flex items-center justify-between gap-2 bg-[#a8082e] px-3 py-2 shadow-sm sm:gap-3 sm:px-4 sm:py-3"
 		>
 			<div class="flex w-full min-w-0 flex-1 items-center">
 				<SearchBar
@@ -467,10 +490,10 @@ function platformName(platformInfo: Platform): string {
 			</div>
 
 			<div class="flex shrink-0 items-center gap-2">
-				<p class="text-sm font-semibold text-white">{time}</p>
+				<p class="shrink-0 text-xs font-semibold text-white sm:text-sm">{time}</p>
 				<!-- The vendored trigger exposes no open state of its own, so the
 				     disclosure's aria-expanded is set here, where the state lives. -->
-				<Sidebar.Trigger class="size-9 text-white" aria-expanded={sidebarOpen} />
+				<Sidebar.Trigger class="size-8 text-white sm:size-9" aria-expanded={sidebarOpen} />
 			</div>
 		</div>
 
@@ -482,6 +505,15 @@ function platformName(platformInfo: Platform): string {
 				A visible "Abfahrten am …" would only repeat it.
 			-->
 			<h1 class="sr-only">{seo.h1}</h1>
+
+			{#if groupSwitcher}
+				<StationGroupSwitcher
+					groupName={groupSwitcher.groupName}
+					members={groupSwitcher.members}
+					activeGid={data.station.gid}
+					query={groupSwitcher.query}
+				/>
+			{/if}
 
 			<!-- Station-level disruptions (closed stop, construction work, ...) -->
 			<DisruptionBanner banner={banner} />

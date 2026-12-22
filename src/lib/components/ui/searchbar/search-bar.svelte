@@ -9,7 +9,8 @@ import * as Popover from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/utils.js';
 import { Spinner } from '$lib/components/ui/spinner/index.js';
-import { translations } from '$lib/i18n';
+import StopModeBadges from '@/components/ui/stop-mode-badges/stop-mode-badges.svelte';
+import { interpolate, translations } from '$lib/i18n';
 import {
 	getSelectedStopItem,
 	checkGeolocationPermission,
@@ -18,8 +19,9 @@ import {
 } from './search-bar';
 import { formatDistance } from '$lib/utils';
 import { searchStops } from '@/stops-search';
-import type { GeoPoint, SearchResult } from '@/stops-search/types';
+import type { GeoPoint, SearchResult, SearchStopResult } from '@/stops-search/types';
 import { STOPS_DIRECTORY_PATH } from '@/stops/slug';
+import { localizeStopDisplayName, localizeStopShortName } from '@/stops/labels';
 
 let { selectedId = $bindable(), selectedValue = $bindable(), selectedPath = '/' } = $props();
 
@@ -30,14 +32,29 @@ let locationError = $state(false);
 let stops: SearchResult[] = $state([]);
 let clientLocation = $state<GeoPoint | undefined>();
 let triggerRef = $state<HTMLButtonElement>(null!);
+let searchSeq = 0;
+
+function findStopResult(results: SearchResult[], id: string): SearchStopResult | undefined {
+	for (const result of results) {
+		if (result.type === 'stop') {
+			if (result.value === id) return result;
+		} else {
+			const child = result.children.find((entry) => entry.value === id);
+			if (child) return child;
+		}
+	}
+	return undefined;
+}
 
 async function loadDefaultStops() {
 	if (!clientLocation && (await checkGeolocationPermission())) {
 		await useMyLocation(true);
 		return;
 	}
+	const seq = ++searchSeq;
 	try {
-		stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		if (seq === searchSeq) stops = next;
 	} catch {
 		// The stops CSV did not load. Keep what is on screen rather than
 		// rejecting the open handler; the failed attempt is not cached by
@@ -46,17 +63,19 @@ async function loadDefaultStops() {
 }
 
 async function useMyLocation(cache: boolean = false) {
+	const seq = ++searchSeq;
 	loadingLocation = true;
 	try {
 		clientLocation = await getCurrentLocation(cache);
 		locationError = false;
-		stops = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		if (seq === searchSeq) stops = next;
 	} catch {
 		locationError = true;
 		const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
-		if (selected && stops.length === 0) stops = [selected];
+		if (seq === searchSeq && selected && stops.length === 0) stops = [selected];
 	} finally {
-		loadingLocation = false;
+		if (seq === searchSeq) loadingLocation = false;
 	}
 }
 
@@ -65,8 +84,10 @@ async function updateStops(text: string) {
 		await loadDefaultStops();
 		return;
 	}
+	const seq = ++searchSeq;
 	try {
-		stops = await searchStops(text, clientLocation);
+		const next = await searchStops(text, clientLocation);
+		if (seq === searchSeq) stops = next;
 	} catch {
 		// Same policy as loadDefaultStops: a failed fetch keeps the current
 		// list on screen (clearing it would claim "no stops found" for a
@@ -84,8 +105,9 @@ let prevId = $state(selectedId);
 $effect(() => {
 	if (selectedId === prevId) return;
 
-	const matchedStop = stops.find((s) => s.value === selectedId);
-	if (matchedStop) selectedValue = matchedStop.label;
+	const matchedStop = findStopResult(stops, selectedId);
+	if (matchedStop)
+		selectedValue = localizeStopDisplayName(matchedStop.label, $translations.stopNames);
 
 	prevId = selectedId;
 	loadDefaultStops();
@@ -98,28 +120,31 @@ $effect(() => {
 			<Button
 				{...props}
 				variant="outline"
-				class="w-90 max-w-full justify-between sm:w-fit sm:min-w-90"
+				class="h-auto min-h-9 w-full max-w-full justify-between gap-2 py-1.5 text-left whitespace-normal sm:w-fit sm:min-w-90"
 				role="combobox"
 				aria-expanded={open}
 				aria-label={selectedValue || $translations.search.placeholder}
 			>
-				<span class="truncate dark:text-[#FCFCFC]"
-					>{selectedValue || $translations.search.placeholder}</span
-				>
-				<div class="flex items-center gap-1">
+				<span class="min-w-0 flex-1 text-left leading-snug break-words dark:text-[#FCFCFC]">
+					{selectedValue || $translations.search.placeholder}
+				</span>
+				<div class="flex shrink-0 items-center gap-1">
 					<ChevronsUpDownIcon class="opacity-50" />
 				</div>
 			</Button>
 		{/snippet}
 	</Popover.Trigger>
 
-	<Popover.Content class="w-[var(--bits-floating-anchor-width)] min-w-0 p-0">
+	<Popover.Content
+		align="start"
+		class="w-[calc(100vw-1.5rem)] max-w-[25rem] min-w-0 p-0 sm:w-[var(--bits-floating-anchor-width)] sm:max-w-none"
+	>
 		<Command.Root shouldFilter={false}>
 			<Command.Input
 				placeholder={$translations.search.placeholder}
 				oninput={(e) => updateStops(e.currentTarget.value)}
 			/>
-			<Command.List>
+			<Command.List class="max-h-[min(65vh,420px)]">
 				<Command.Item onclick={() => useMyLocation(false)}>
 					<div class="flex grow flex-col gap-2">
 						<div class="flex grow gap-2">
@@ -141,24 +166,75 @@ $effect(() => {
 								{$translations.search.noStopsFound}
 							</span>
 						{/if}
-						{#each stops as stop (stop.value)}
-							<!-- A real anchor: middle-click and open-in-new-tab work, and
-							     the crawler sees the same stop URL the server serves. -->
-							<Command.LinkItem
-								value={stop.value}
-								href={resolve(stop.path)}
-								onSelect={() => (open = false)}
-							>
-								<CheckIcon
-									class={cn('mr-2 h-4 w-4 shrink-0', selectedId !== stop.value && 'opacity-0')}
-								/>
-								<span class="flex-1">{stop.label}</span>
-								{#if stop.distanceKm !== undefined}
-									<span class="ml-auto shrink-0 text-xs text-muted-foreground">
-										{formatDistance(stop.distanceKm)}
+						{#each stops as result (result.type === 'group' ? `group-${result.value}` : `stop-${result.value}`)}
+							{#if result.type === 'group'}
+								<div
+									role="group"
+									aria-label={localizeStopDisplayName(result.label, $translations.stopNames)}
+									class="py-0.5"
+								>
+									<div class="flex items-baseline justify-between gap-2 px-2 pt-1.5 pb-0.5">
+										<span
+											class="min-w-0 text-[11px] leading-snug font-semibold break-words text-slate-700 dark:text-slate-200"
+										>
+											{localizeStopDisplayName(result.label, $translations.stopNames)}
+										</span>
+										<span class="shrink-0 text-[11px] text-muted-foreground">
+											{interpolate($translations.search.groupCount, {
+												count: result.children.length
+											})}
+										</span>
+									</div>
+									{#each result.children as stop (stop.value)}
+										<Command.LinkItem
+											value={stop.value}
+											href={resolve(stop.path)}
+											class="items-start py-1.5 pr-2 pl-4"
+											onSelect={() => (open = false)}
+										>
+											<CheckIcon
+												class={cn(
+													'mt-0.5 mr-1 h-4 w-4 shrink-0',
+													selectedId !== stop.value && 'opacity-0'
+												)}
+											/>
+											<span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
+												<span class="leading-snug break-words"
+													>{localizeStopShortName(stop.shortLabel, $translations.stopNames)}</span
+												>
+												<StopModeBadges modes={stop.modes} />
+											</span>
+										</Command.LinkItem>
+									{/each}
+								</div>
+							{:else}
+								<!-- A real anchor: middle-click and open-in-new-tab work, and
+								     the crawler sees the same stop URL the server serves. -->
+								<Command.LinkItem
+									value={result.value}
+									href={resolve(result.path)}
+									class="items-start py-1.5"
+									onSelect={() => (open = false)}
+								>
+									<CheckIcon
+										class={cn(
+											'mt-0.5 mr-1 h-4 w-4 shrink-0',
+											selectedId !== result.value && 'opacity-0'
+										)}
+									/>
+									<span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
+										<span class="leading-snug break-words"
+											>{localizeStopDisplayName(result.label, $translations.stopNames)}</span
+										>
+										<StopModeBadges modes={result.modes} />
 									</span>
-								{/if}
-							</Command.LinkItem>
+									{#if result.distanceKm !== undefined}
+										<span class="mt-0.5 ml-auto shrink-0 text-xs text-muted-foreground">
+											{formatDistance(result.distanceKm)}
+										</span>
+									{/if}
+								</Command.LinkItem>
+							{/if}
 						{/each}
 					</Command.Group>
 				{/key}
