@@ -3,6 +3,26 @@ import { expect, test } from '@playwright/test';
 test.use({ locale: 'de-DE' });
 
 test.describe('search state persistence', () => {
+	test('updates the searchbar stop suffix when switching language live', async ({
+		page,
+		context
+	}) => {
+		await context.addCookies([{ name: 'locale', value: 'de', url: 'http://127.0.0.1:4173' }]);
+		await page.goto('/karlsruhe-kronenplatz');
+
+		const trigger = page.getByRole('combobox');
+		await expect(trigger).toHaveAttribute('aria-label', 'Kronenplatz (Oberfläche), Karlsruhe');
+
+		await page.locator('[data-sidebar="trigger"]').click();
+		await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-state', 'expanded');
+		await page.getByRole('button', { name: 'Deutsch' }).click();
+		await page.locator('[data-slot="select-item"][data-value="en"]').click();
+
+		await expect(trigger).toHaveAttribute('aria-label', 'Kronenplatz (Surface), Karlsruhe');
+		await expect(trigger).toContainText('Kronenplatz (Surface), Karlsruhe');
+		await expect(trigger).not.toContainText('Oberfläche');
+	});
+
 	test('keeps the query and results after choosing a station', async ({ page }) => {
 		await page.goto('/');
 

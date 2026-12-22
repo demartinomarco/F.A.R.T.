@@ -88,6 +88,7 @@ describe('stop route load', () => {
 	it('localizes curated generic words in display names for English', async () => {
 		const result = await run('/karlsruhe-kronenplatz', 'karlsruhe-kronenplatz', 'en');
 		expect(result.data?.station.displayName).toBe('Kronenplatz (Surface), Karlsruhe');
+		expect(result.data?.station.baseDisplayName).toBe('Kronenplatz (Oberfläche), Karlsruhe');
 		const home = await run('/', undefined, 'en');
 		expect(home.data?.station.displayName).toBe('Karlsruhe Central station (Forecourt)');
 	});
