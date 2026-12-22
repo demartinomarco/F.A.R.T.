@@ -30,6 +30,7 @@ let loadingLocation = $state(false);
 let locationError = $state(false);
 
 let stops: SearchResult[] = $state([]);
+let query = $state('');
 let clientLocation = $state<GeoPoint | undefined>();
 let triggerRef = $state<HTMLButtonElement>(null!);
 let searchSeq = 0;
@@ -96,7 +97,9 @@ async function updateStops(text: string) {
 }
 
 function handleOpenChange(isOpen: boolean) {
-	if (isOpen) {
+	// Reopening the popover keeps the user's previous query and results.
+	// Default/nearby stops are only loaded when there is no active query.
+	if (isOpen && query.trim().length === 0) {
 		loadDefaultStops();
 	}
 }
@@ -110,7 +113,6 @@ $effect(() => {
 		selectedValue = localizeStopDisplayName(matchedStop.label, $translations.stopNames);
 
 	prevId = selectedId;
-	loadDefaultStops();
 });
 </script>
 
@@ -142,10 +144,17 @@ $effect(() => {
 		<Command.Root shouldFilter={false}>
 			<Command.Input
 				placeholder={$translations.search.placeholder}
-				oninput={(e) => updateStops(e.currentTarget.value)}
+				value={query}
+				oninput={(e) => {
+					query = e.currentTarget.value;
+					updateStops(query);
+				}}
 			/>
 			<Command.List class="max-h-[min(65vh,420px)]">
-				<Command.Item onclick={() => useMyLocation(false)}>
+				<Command.Item onclick={() => {
+						query = '';
+						useMyLocation(false);
+					}}>
 					<div class="flex grow flex-col gap-2">
 						<div class="flex grow gap-2">
 							<MapPinIcon class="h-4 w-4 opacity-50" />
