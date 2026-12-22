@@ -14,16 +14,17 @@ test.describe('SEO routes', () => {
 			'https://fart.somethings.dev/haltestellen'
 		);
 		await expect(page.locator('h1')).toHaveText('Alle Haltestellen');
-		await expect(page.getByRole('link', { name: 'Kronenplatz', exact: true })).toHaveAttribute(
-			'href',
-			/\/karlsruhe-kronenplatz$/
-		);
+		await expect(
+			page.getByRole('link', { name: 'Kronenplatz (Oberfläche), Karlsruhe', exact: true })
+		).toHaveAttribute('href', /\/karlsruhe-kronenplatz$/);
 	});
 
 	test('a stop page carries stable metadata and structured data', async ({ page }) => {
 		await page.goto('/karlsruhe-kronenplatz');
 
-		await expect(page).toHaveTitle('Kronenplatz (Karlsruhe) – Abfahrten live | F.A.R.T.');
+		await expect(page).toHaveTitle(
+			'Kronenplatz (Oberfläche), Karlsruhe – Abfahrten live | F.A.R.T.'
+		);
 		await expect(page.locator('h1')).toHaveText('Abfahrten am Kronenplatz');
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
 			'href',

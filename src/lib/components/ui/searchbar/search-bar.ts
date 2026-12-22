@@ -1,21 +1,24 @@
 import { searchStops } from '@/stops-search';
-import type { GeoPoint, SearchResult } from '@/stops-search/types';
+import { isStopResult, type GeoPoint, type SearchStopResult } from '@/stops-search/types';
 
 export function getSelectedStopItem(
 	selectedId: string,
 	selectedValue: string,
 	selectedPath = '/'
-): SearchResult | null {
+): SearchStopResult | null {
 	// Unknown/legacy ids carry no name. Pinning one would put a blank, unlabeled
 	// row in the results that only links back to the same invalid URL.
 	if (!selectedId || !selectedValue?.trim()) return null;
 	return {
+		type: 'stop',
 		value: selectedId,
 		label: selectedValue,
+		shortLabel: selectedValue,
 		placeName: '',
 		stopName: '',
 		slug: '',
-		path: selectedPath
+		path: selectedPath,
+		modes: []
 	};
 }
 
@@ -49,13 +52,13 @@ export async function fetchDefaultStops(
 	selectedValue: string,
 	clientLocation?: GeoPoint,
 	selectedPath = '/'
-): Promise<SearchResult[]> {
+): Promise<SearchStopResult[]> {
 	const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
 
 	if (clientLocation) {
 		const nearest = await searchStops('', clientLocation);
-		const filteredNearest = nearest.filter((s) => s.value !== selectedId);
-		return selected ? [selected, ...filteredNearest] : nearest;
+		const filteredNearest = nearest.filter(isStopResult).filter((s) => s.value !== selectedId);
+		return selected ? [selected, ...filteredNearest] : filteredNearest;
 	}
 
 	return selected ? [selected] : [];

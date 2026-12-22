@@ -1,10 +1,23 @@
 import uFuzzy from '@leeoniya/ufuzzy';
 import stopsCsvUrl from '$lib/assets/kvv_stops.csv?url';
-import { assignStopSlugs } from '@/stops/slug';
-import type { StopRow } from './types';
+import {
+	aliasesForGid,
+	displayNameOverrideForGid,
+	groupIdForGid,
+	groupAliasesForGid,
+	importanceForGid,
+	metadataForGid,
+	modesForGid,
+	shortNameForGid,
+	slugOverrides
+} from '@/stops/metadata';
+import { assignStopSlugs, formatStopDisplayName } from '@/stops/slug';
+import { normalizeSearchText } from './text';
+import type { IndexedStop, StopRow } from './types';
 
 export type SearchIndex = {
-	stops: StopRow[];
+	stops: IndexedStop[];
+	byGid: Map<string, IndexedStop>;
 	haystack: string[];
 	uf: uFuzzy;
 };
@@ -18,39 +31,62 @@ function parseStopsCsv(csv: string): StopRow[] {
 	const stops = lines.map((line) => {
 		const cols = line.split(';');
 		const row = Object.fromEntries(keys.map((k, i) => [k, cols[i] ?? '']));
+		const gid = row.gid;
+		const metadata = metadataForGid(gid);
+		const stopName = row.stop_name;
+		const placeName = row.place_name;
+
 		return {
-			gid: row.gid,
-			place_name: row.place_name,
-			stop_name: row.stop_name,
+			gid,
+			place_name: placeName,
+			stop_name: stopName,
 			lon: Number(row.lon),
-			lat: Number(row.lat)
+			lat: Number(row.lat),
+			slug: '',
+			displayName: displayNameOverrideForGid(gid) ?? formatStopDisplayName(placeName, stopName),
+			shortName: shortNameForGid(gid, stopName || placeName),
+			modes: modesForGid(gid),
+			aliases: aliasesForGid(gid),
+			group: groupIdForGid(gid),
+			groupOrder: metadata?.groupOrder,
+			importance: importanceForGid(gid)
 		};
 	});
 
-	// Same assignment as the server route, including the collision suffix, so a
-	// search result always links to the URL the server serves.
-	const slugs = assignStopSlugs(stops);
+	// Same assignment as the server route, including the curated slug overrides
+	// and collision suffix, so a search result always links to the URL the
+	// server serves.
+	const slugs = assignStopSlugs(stops, slugOverrides());
 
 	return stops.map((stop) => ({ ...stop, slug: slugs.get(stop.gid) ?? stop.gid }));
 }
 
-/**
- * Expands German umlauts prior to latinization (e.g. "Süd" -> "Sued")
- */
-function expandUmlauts(str: string): string {
-	return str.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue').replace(/ß/gi, 'ss');
+function buildIndexedStop(stop: StopRow): IndexedStop {
+	const humanNames = [
+		stop.displayName,
+		stop.stop_name,
+		...stop.aliases,
+		stop.place_name ? `${stop.place_name} ${stop.displayName}` : stop.displayName,
+		stop.place_name && stop.stop_name ? `${stop.stop_name} ${stop.place_name}` : stop.stop_name,
+		stop.place_name && stop.displayName
+			? `${stop.displayName} ${stop.place_name}`
+			: stop.displayName,
+		...groupAliasesForGid(stop.gid)
+	];
+
+	const normalizedNames = Array.from(
+		new Set(humanNames.map((name) => normalizeSearchText(name)).filter(Boolean))
+	);
+
+	return {
+		...stop,
+		normalizedNames,
+		normalizedPlace: normalizeSearchText(stop.place_name)
+	};
 }
 
-function buildHaystack(place: string, stop: string): string {
-	const full = place ? `${place} ${stop}` : stop;
-	const reverse = place ? `${stop} ${place}` : stop;
-
-	const expanded = expandUmlauts(full); // "Hagsfeld Süd" -> "Hagsfeld Sued"
-	const latin = uFuzzy.latinize(full); // "Hagsfeld Süd" -> "Hagsfeld Sud"
-
-	// Combine unique variants into a single searchable string
-	const variants = Array.from(new Set([full, reverse, expanded, latin]));
-	return variants.join(' | ');
+function buildHaystack(stop: IndexedStop): string {
+	return stop.normalizedNames.join(' | ');
 }
 
 async function loadSearchIndex(): Promise<SearchIndex> {
@@ -58,16 +94,22 @@ async function loadSearchIndex(): Promise<SearchIndex> {
 	if (!res.ok) throw new Error(`Could not load stops CSV: ${res.status}`);
 
 	const csv = await res.text();
-	const stops = parseStopsCsv(csv);
-	const haystack = stops.map((s) => buildHaystack(s.place_name, s.stop_name));
+	const rawStops = parseStopsCsv(csv);
+	const stops = rawStops.map(buildIndexedStop);
+	const haystack = stops.map(buildHaystack);
 
 	const uf = new uFuzzy({
-		alpha: 'a-zäöüß',
+		alpha: 'a-z',
 		intraMode: 1,
 		intraIns: 1
 	});
 
-	return { stops, haystack, uf };
+	return {
+		stops,
+		byGid: new Map(stops.map((stop) => [stop.gid, stop])),
+		haystack,
+		uf
+	};
 }
 
 /**

@@ -1,0 +1,1022 @@
+{
+	"groups": {
+		"karlsruhe-hauptbahnhof": {
+			"name": "Karlsruhe Hauptbahnhof",
+			"aliases": ["Karlsruhe Hbf", "Karlsruhe Bahnhof", "Karlsruhe Hauptbahnhof", "Hbf Karlsruhe"],
+			"primary": "de:08212:90"
+		},
+		"karlsruhe-durlach": {
+			"name": "Karlsruhe-Durlach",
+			"aliases": ["Karlsruhe Durlach", "Durlach Bahnhof", "Durlach", "Karlsruhe-Durlach Bahnhof"],
+			"primary": "de:08212:801"
+		},
+		"karlsruhe-west": {
+			"name": "Karlsruhe West",
+			"aliases": ["Karlsruhe Westbahnhof", "Karlsruhe West"],
+			"primary": "de:08212:6017"
+		},
+		"heilbronn-hauptbahnhof": {
+			"name": "Heilbronn Hauptbahnhof",
+			"aliases": ["Heilbronn Hbf", "Heilbronn Hauptbahnhof", "Heilbronn Bahnhof"],
+			"primary": "de:08121:26"
+		},
+		"rastatt-bahnhof": {
+			"name": "Rastatt Bahnhof",
+			"aliases": ["Rastatt Bahnhof", "Rastatt"],
+			"primary": "de:08216:1844"
+		},
+		"pforzheim-hauptbahnhof": {
+			"name": "Pforzheim Hauptbahnhof",
+			"aliases": ["Pforzheim Hbf", "Pforzheim Hauptbahnhof", "Pforzheim Bahnhof", "Pforzheim ZOB"],
+			"primary": "de:08231:50"
+		},
+		"neckarsulm-bahnhof": {
+			"name": "Neckarsulm Bahnhof",
+			"aliases": ["Neckarsulm Bahnhof", "Neckarsulm"],
+			"primary": "de:08125:620"
+		},
+		"weingarten-bahnhof": {
+			"name": "Weingarten Bahnhof",
+			"aliases": ["Weingarten Bahnhof", "Weingarten"],
+			"primary": "de:08215:1853"
+		},
+		"untergrombach-bahnhof": {
+			"name": "Untergrombach Bahnhof",
+			"aliases": ["Untergrombach Bahnhof", "Untergrombach"],
+			"primary": "de:08215:1854"
+		},
+		"broetzingen-bahnhof": {
+			"name": "Brötzingen Bahnhof",
+			"aliases": ["Brötzingen Bahnhof", "Brötzingen"],
+			"primary": "de:08231:3991"
+		},
+		"koenigsbach-bahnhof": {
+			"name": "Königsbach Bahnhof",
+			"aliases": ["Königsbach Bahnhof", "Königsbach"],
+			"primary": "de:08236:1793"
+		},
+		"bruchhausen-bahnhof": {
+			"name": "Bruchhausen Bahnhof",
+			"aliases": ["Bruchhausen Bahnhof", "Bahnhof Bruchhausen"],
+			"primary": "de:08215:1841"
+		},
+		"karlsruhe-kronenplatz": {
+			"name": "Karlsruhe Kronenplatz",
+			"aliases": ["Kronenplatz", "Karlsruhe Kronenplatz"],
+			"primary": "de:08212:80"
+		},
+		"karlsruhe-europaplatz": {
+			"name": "Karlsruhe Europaplatz",
+			"aliases": ["Europaplatz", "Karlsruhe Europaplatz"],
+			"primary": "de:08212:37"
+		},
+		"karlsruhe-durlacher-tor": {
+			"name": "Karlsruhe Durlacher Tor/KIT-Campus Süd",
+			"aliases": ["Durlacher Tor", "KIT-Campus Süd", "Karlsruhe Durlacher Tor"],
+			"primary": "de:08212:1001"
+		},
+		"karlsruhe-ettlinger-tor": {
+			"name": "Karlsruhe Ettlinger Tor/Staatstheater",
+			"aliases": ["Ettlinger Tor", "Staatstheater", "Karlsruhe Ettlinger Tor"],
+			"primary": "de:08212:1012"
+		},
+		"karlsruhe-kongresszentrum": {
+			"name": "Karlsruhe Kongresszentrum",
+			"aliases": ["Kongresszentrum", "Karlsruhe Kongresszentrum"],
+			"primary": "de:08212:1013"
+		},
+		"karlsruhe-marktplatz": {
+			"name": "Karlsruhe Marktplatz",
+			"aliases": ["Marktplatz", "Karlsruhe Marktplatz"],
+			"primary": "de:08212:1011"
+		}
+	},
+	"stops": {
+		"de:08115:4510": {
+			"displayName": "Bondorf Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bondorf Bahnhof", "Bondorf"],
+			"importance": 47
+		},
+		"de:08121:1113": {
+			"displayName": "Heilbronn Hbf/Busbahnhof",
+			"shortName": "Busbahnhof",
+			"modes": ["bus"],
+			"aliases": ["Heilbronn Hbf", "Heilbronn Busbahnhof"],
+			"group": "heilbronn-hauptbahnhof",
+			"groupOrder": 3,
+			"importance": 65
+		},
+		"de:08121:1114": {
+			"displayName": "Heilbronn Hauptbahnhof (Willy-Brandt-Pl.)",
+			"shortName": "Willy-Brandt-Pl.",
+			"modes": ["sbahn"],
+			"aliases": ["Heilbronn Hbf Willy-Brandt-Platz", "Heilbronn Hauptbahnhof Willy-Brandt-Platz"],
+			"group": "heilbronn-hauptbahnhof",
+			"groupOrder": 2,
+			"importance": 70
+		},
+		"de:08121:26": {
+			"displayName": "Heilbronn Hauptbahnhof",
+			"shortName": "Hauptbahnhof",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Heilbronn Hbf", "Heilbronn Bahnhof"],
+			"group": "heilbronn-hauptbahnhof",
+			"groupOrder": 1,
+			"importance": 85
+		},
+		"de:08125:1023": {
+			"displayName": "Eschenau Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Eschenau Bahnhof", "Eschenau"],
+			"importance": 41
+		},
+		"de:08125:1565": {
+			"displayName": "Wieslensdorf Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Wieslensdorf Bahnhof", "Wieslensdorf"],
+			"importance": 39
+		},
+		"de:08125:1621": {
+			"displayName": "Neckarsulm Bahnhof West",
+			"shortName": "West",
+			"modes": ["bus"],
+			"aliases": ["Neckarsulm Bahnhof West"],
+			"group": "neckarsulm-bahnhof",
+			"groupOrder": 2,
+			"importance": 50
+		},
+		"de:08125:1700": {
+			"displayName": "Stetten am Heuchelb Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Stetten am Heuchelb Bahnhof", "Stetten am Heuchelb"],
+			"importance": 39
+		},
+		"de:08125:2002": {
+			"displayName": "Bad Wimpfen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bad Wimpfen Bahnhof", "Bad Wimpfen"],
+			"importance": 47
+		},
+		"de:08125:2003": {
+			"displayName": "Ellhofen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Ellhofen Bahnhof", "Ellhofen"],
+			"importance": 41
+		},
+		"de:08125:2004": {
+			"displayName": "Sülzbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Sülzbach Bahnhof", "Sülzbach"],
+			"importance": 39
+		},
+		"de:08125:2017": {
+			"displayName": "Willsbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Willsbach Bahnhof", "Willsbach"],
+			"importance": 43
+		},
+		"de:08125:2032": {
+			"displayName": "Affaltrach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Affaltrach Bahnhof", "Affaltrach"],
+			"importance": 39
+		},
+		"de:08125:3900": {
+			"displayName": "Gemmingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Gemmingen Bahnhof", "Gemmingen"],
+			"importance": 47
+		},
+		"de:08125:4344": {
+			"displayName": "Weinsberg Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Weinsberg Bahnhof", "Weinsberg"],
+			"importance": 45
+		},
+		"de:08125:4557": {
+			"displayName": "Offenau Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Offenau Bahnhof", "Offenau"],
+			"importance": 41
+		},
+		"de:08125:4569": {
+			"displayName": "Gundelsheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Gundelsheim Bahnhof", "Gundelsheim"],
+			"importance": 45
+		},
+		"de:08125:4615": {
+			"displayName": "Bad Rappenau Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bad Rappenau Bahnhof", "Bad Rappenau"],
+			"importance": 51
+		},
+		"de:08125:5404": {
+			"displayName": "Eppingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Eppingen Bahnhof", "Eppingen"],
+			"importance": 47
+		},
+		"de:08125:620": {
+			"displayName": "Neckarsulm Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Neckarsulm Bahnhof", "Neckarsulm"],
+			"group": "neckarsulm-bahnhof",
+			"groupOrder": 1,
+			"importance": 80
+		},
+		"de:08125:6232": {
+			"displayName": "Babstadt Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Babstadt Bahnhof", "Babstadt"],
+			"importance": 39
+		},
+		"de:08125:693": {
+			"displayName": "Schwaigern Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Schwaigern Bahnhof", "Schwaigern"],
+			"importance": 49
+		},
+		"de:08125:7401": {
+			"displayName": "Leingarten Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Leingarten Bahnhof", "Leingarten"],
+			"importance": 47
+		},
+		"de:08125:9200": {
+			"displayName": "Grombach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Grombach Bahnhof", "Grombach"],
+			"importance": 45
+		},
+		"de:08125:9249": {
+			"displayName": "Neckarsulm Bahnhof Ost/Vorplatz",
+			"shortName": "Ost/Vorplatz",
+			"modes": ["bus"],
+			"aliases": ["Neckarsulm Bahnhof Ost", "Neckarsulm Bahnhof Vorplatz"],
+			"group": "neckarsulm-bahnhof",
+			"groupOrder": 3,
+			"importance": 50
+		},
+		"de:08126:10101": {
+			"displayName": "Bretzfeld Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bretzfeld Bahnhof", "Bretzfeld"],
+			"importance": 51
+		},
+		"de:08126:19600": {
+			"displayName": "Scheppach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Scheppach Bahnhof", "Scheppach"],
+			"importance": 37
+		},
+		"de:08126:19601": {
+			"displayName": "Bitzfeld Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bitzfeld Bahnhof", "Bitzfeld"],
+			"importance": 39
+		},
+		"de:08211:1847": {
+			"displayName": "Baden-Baden Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Baden-Baden Bahnhof", "Baden-Baden"],
+			"importance": 90
+		},
+		"de:08212:1001": {
+			"displayName": "Durlacher Tor/KIT-Campus Süd (Tunnel), Karlsruhe",
+			"shortName": "Tunnel",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Durlacher Tor U", "KIT-Campus Süd U", "Durlacher Tor Tunnel"],
+			"group": "karlsruhe-durlacher-tor",
+			"groupOrder": 1,
+			"importance": 82
+		},
+		"de:08212:1002": {
+			"displayName": "Kronenplatz (Tunnel), Karlsruhe",
+			"shortName": "Tunnel",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Kronenplatz U", "Kronenplatz Tunnel", "Karlsruhe Kronenplatz U"],
+			"group": "karlsruhe-kronenplatz",
+			"groupOrder": 2,
+			"importance": 82
+		},
+		"de:08212:1003": {
+			"displayName": "Marktplatz (Kaiserstraße, Tunnel), Karlsruhe",
+			"shortName": "Kaiserstraße",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Marktplatz", "Marktplatz Kaiserstraße", "Marktplatz Kaiserstraße U"],
+			"group": "karlsruhe-marktplatz",
+			"groupOrder": 2,
+			"importance": 80
+		},
+		"de:08212:1004": {
+			"displayName": "Europaplatz (Tunnel), Karlsruhe",
+			"shortName": "Tunnel",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Europaplatz U", "Europaplatz Tunnel", "Karlsruhe Europaplatz U"],
+			"group": "karlsruhe-europaplatz",
+			"groupOrder": 2,
+			"importance": 78
+		},
+		"de:08212:1011": {
+			"displayName": "Marktplatz (Pyramide, Tunnel), Karlsruhe",
+			"shortName": "Pyramide",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Marktplatz", "Marktplatz Pyramide", "Marktplatz Pyramide U"],
+			"group": "karlsruhe-marktplatz",
+			"groupOrder": 1,
+			"importance": 84
+		},
+		"de:08212:1012": {
+			"displayName": "Ettlinger Tor/Staatstheater (Tunnel), Karlsruhe",
+			"shortName": "Tunnel",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Ettlinger Tor U", "Staatstheater U", "Ettlinger Tor Tunnel"],
+			"group": "karlsruhe-ettlinger-tor",
+			"groupOrder": 1,
+			"importance": 82
+		},
+		"de:08212:1013": {
+			"displayName": "Kongresszentrum (Tunnel), Karlsruhe",
+			"shortName": "Tunnel",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Kongresszentrum U", "Kongresszentrum Tunnel"],
+			"group": "karlsruhe-kongresszentrum",
+			"groupOrder": 1,
+			"importance": 75
+		},
+		"de:08212:1521": {
+			"displayName": "Grötzingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Grötzingen Bahnhof", "Grötzingen", "Groetzingen Bahnhof"],
+			"importance": 60
+		},
+		"de:08212:3": {
+			"displayName": "Durlacher Tor/KIT-Campus Süd (Oberfläche), Karlsruhe",
+			"shortName": "Oberfläche",
+			"modes": ["tram", "sbahn", "bus"],
+			"aliases": ["Durlacher Tor", "KIT-Campus Süd", "Durlacher Tor Oberfläche"],
+			"group": "karlsruhe-durlacher-tor",
+			"groupOrder": 2,
+			"importance": 78
+		},
+		"de:08212:37": {
+			"displayName": "Europaplatz (Oberfläche), Karlsruhe",
+			"shortName": "Oberfläche",
+			"modes": ["tram", "sbahn", "bus"],
+			"aliases": ["Europaplatz", "Karlsruhe Europaplatz", "Europaplatz Oberfläche"],
+			"group": "karlsruhe-europaplatz",
+			"groupOrder": 1,
+			"importance": 78
+		},
+		"de:08212:6005": {
+			"displayName": "Karlsruhe West (Bus)",
+			"shortName": "West",
+			"modes": ["bus"],
+			"aliases": ["Karlsruhe Westbahnhof", "Karlsruhe West Bus"],
+			"group": "karlsruhe-west",
+			"groupOrder": 2,
+			"importance": 45,
+			"slug": "karlsruhe-west-bus"
+		},
+		"de:08212:6017": {
+			"displayName": "Karlsruhe West",
+			"shortName": "West",
+			"modes": ["sbahn"],
+			"aliases": ["Karlsruhe Westbahnhof", "Karlsruhe West S-Bahn"],
+			"group": "karlsruhe-west",
+			"groupOrder": 1,
+			"importance": 80
+		},
+		"de:08212:71": {
+			"displayName": "Ettlinger Tor/Staatstheater (Oberfläche), Karlsruhe",
+			"shortName": "Oberfläche",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Ettlinger Tor", "Staatstheater", "Ettlinger Tor Oberfläche"],
+			"group": "karlsruhe-ettlinger-tor",
+			"groupOrder": 2,
+			"importance": 76
+		},
+		"de:08212:72": {
+			"displayName": "Kongresszentrum (Oberfläche), Karlsruhe",
+			"shortName": "Oberfläche",
+			"modes": ["tram"],
+			"aliases": ["Kongresszentrum", "Kongresszentrum Oberfläche"],
+			"group": "karlsruhe-kongresszentrum",
+			"groupOrder": 2,
+			"importance": 60
+		},
+		"de:08212:80": {
+			"displayName": "Kronenplatz (Oberfläche), Karlsruhe",
+			"shortName": "Oberfläche",
+			"modes": ["tram", "sbahn"],
+			"aliases": ["Kronenplatz", "Karlsruhe Kronenplatz", "Kronenplatz Oberfläche"],
+			"group": "karlsruhe-kronenplatz",
+			"groupOrder": 1,
+			"importance": 80
+		},
+		"de:08212:801": {
+			"displayName": "Karlsruhe-Durlach",
+			"shortName": "Fern",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Durlach Bahnhof", "Karlsruhe Durlach", "Karlsruhe-Durlach Bahnhof", "Durlach"],
+			"group": "karlsruhe-durlach",
+			"groupOrder": 1,
+			"importance": 92,
+			"slug": "karlsruhe-durlach"
+		},
+		"de:08212:802": {
+			"displayName": "Durlach Bahnhof",
+			"shortName": "Nahverkehr",
+			"modes": ["sbahn", "tram", "bus"],
+			"aliases": ["Durlach Bahnhof", "Bahnhof Durlach", "Durlach"],
+			"group": "karlsruhe-durlach",
+			"groupOrder": 2,
+			"importance": 80
+		},
+		"de:08212:88": {
+			"displayName": "Karlsruhe Hauptbahnhof Süd",
+			"shortName": "Süd",
+			"modes": ["bus", "coach"],
+			"aliases": ["Karlsruhe Hbf Süd", "Hauptbahnhof Süd", "Südseite"],
+			"group": "karlsruhe-hauptbahnhof",
+			"groupOrder": 3,
+			"importance": 70
+		},
+		"de:08212:89": {
+			"displayName": "Karlsruhe Hauptbahnhof (Vorplatz)",
+			"shortName": "Vorplatz",
+			"modes": ["sbahn", "tram", "bus"],
+			"aliases": [
+				"Karlsruhe Hbf Vorplatz",
+				"Hauptbahnhof Vorplatz",
+				"Karlsruhe Hauptbahnhof Vorplatz"
+			],
+			"group": "karlsruhe-hauptbahnhof",
+			"groupOrder": 2,
+			"importance": 95
+		},
+		"de:08212:90": {
+			"displayName": "Karlsruhe Hauptbahnhof",
+			"shortName": "Fern",
+			"modes": ["train"],
+			"aliases": [
+				"Karlsruhe Hbf",
+				"Karlsruhe Bahnhof",
+				"Karlsruhe Hauptbahnhof",
+				"Hauptbahnhof Karlsruhe"
+			],
+			"group": "karlsruhe-hauptbahnhof",
+			"groupOrder": 1,
+			"importance": 100
+		},
+		"de:08215:1120": {
+			"displayName": "Eggenstein Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Eggenstein Bahnhof", "Eggenstein"],
+			"importance": 39
+		},
+		"de:08215:1231": {
+			"displayName": "Ettlingen Stadt",
+			"shortName": "Stadt",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Ettlingen Bahnhof", "Ettlingen Stadt Bahnhof", "Ettlingen"],
+			"importance": 72
+		},
+		"de:08215:1241": {
+			"displayName": "Busenbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Busenbach Bahnhof", "Busenbach"],
+			"importance": 45
+		},
+		"de:08215:12666": {
+			"displayName": "Untergrombach Bahnhof West",
+			"shortName": "West",
+			"modes": ["bus"],
+			"aliases": ["Untergrombach Bahnhof West"],
+			"group": "untergrombach-bahnhof",
+			"groupOrder": 2,
+			"importance": 45
+		},
+		"de:08215:1301": {
+			"displayName": "Etzenrot Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Etzenrot Bahnhof", "Etzenrot"],
+			"importance": 41
+		},
+		"de:08215:1302": {
+			"displayName": "Fischweier Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Fischweier Bahnhof", "Fischweier"],
+			"importance": 39
+		},
+		"de:08215:1303": {
+			"displayName": "Marxzell Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Marxzell Bahnhof", "Marxzell"],
+			"importance": 41
+		},
+		"de:08215:1402": {
+			"displayName": "Reichenbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Reichenbach Bahnhof", "Reichenbach"],
+			"importance": 39
+		},
+		"de:08215:1403": {
+			"displayName": "Langensteinbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Langensteinbach Bahnhof", "Langensteinbach"],
+			"importance": 51
+		},
+		"de:08215:1406": {
+			"displayName": "Spielberg Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Spielberg Bahnhof", "Spielberg"],
+			"importance": 39
+		},
+		"de:08215:1409": {
+			"displayName": "Ittersbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Ittersbach Bahnhof", "Ittersbach"],
+			"importance": 39
+		},
+		"de:08215:1531": {
+			"displayName": "Jöhlingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Jöhlingen Bahnhof", "Jöhlingen"],
+			"importance": 41
+		},
+		"de:08215:1541": {
+			"displayName": "Wössingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Wössingen Bahnhof", "Wössingen"],
+			"importance": 37
+		},
+		"de:08215:1548": {
+			"displayName": "Dürrenbüchig Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Dürrenbüchig Bahnhof", "Dürrenbüchig"],
+			"importance": 37
+		},
+		"de:08215:1551": {
+			"displayName": "Bretten Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Bretten Bahnhof", "Bretten"],
+			"importance": 70
+		},
+		"de:08215:1557": {
+			"displayName": "Gölshausen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Gölshausen Bahnhof", "Gölshausen"],
+			"importance": 37
+		},
+		"de:08215:1617": {
+			"displayName": "Söllingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Söllingen Bahnhof", "Söllingen"],
+			"importance": 39
+		},
+		"de:08215:1818": {
+			"displayName": "Forchheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Forchheim Bahnhof", "Forchheim"],
+			"importance": 39
+		},
+		"de:08215:1840": {
+			"displayName": "Ettlingen West",
+			"shortName": "West",
+			"modes": ["sbahn"],
+			"aliases": ["Ettlingen Bahnhof", "Ettlingen West Bahnhof", "Ettlingen"],
+			"importance": 68
+		},
+		"de:08215:1841": {
+			"displayName": "Bruchhausen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Bruchhausen Bahnhof", "Bruchhausen"],
+			"group": "bruchhausen-bahnhof",
+			"groupOrder": 1,
+			"importance": 55
+		},
+		"de:08215:1853": {
+			"displayName": "Weingarten Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Weingarten Bahnhof", "Weingarten"],
+			"group": "weingarten-bahnhof",
+			"groupOrder": 1,
+			"importance": 78
+		},
+		"de:08215:1854": {
+			"displayName": "Untergrombach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Untergrombach Bahnhof", "Untergrombach"],
+			"group": "untergrombach-bahnhof",
+			"groupOrder": 1,
+			"importance": 75
+		},
+		"de:08215:1856": {
+			"displayName": "Bruchsal Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Bruchsal Bahnhof", "Bruchsal"],
+			"importance": 90
+		},
+		"de:08215:1902": {
+			"displayName": "Büchig Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "tram"],
+			"aliases": ["Büchig Bahnhof", "Büchig"],
+			"importance": 39
+		},
+		"de:08215:2008": {
+			"displayName": "Berghausen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Berghausen Bahnhof", "Berghausen"],
+			"importance": 45
+		},
+		"de:08215:31004": {
+			"displayName": "Stettfeld Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Stettfeld Bahnhof", "Stettfeld"],
+			"importance": 43
+		},
+		"de:08215:31005": {
+			"displayName": "Zeutern Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Zeutern Bahnhof", "Zeutern"],
+			"importance": 39
+		},
+		"de:08215:31008": {
+			"displayName": "Odenheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Odenheim Bahnhof", "Odenheim"],
+			"importance": 41
+		},
+		"de:08215:32003": {
+			"displayName": "Unteröwisheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Unteröwisheim Bahnhof", "Unteröwisheim"],
+			"importance": 39
+		},
+		"de:08215:32004": {
+			"displayName": "Oberöwisheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Oberöwisheim Bahnhof", "Oberöwisheim"],
+			"importance": 43
+		},
+		"de:08215:32005": {
+			"displayName": "Münzesheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Münzesheim Bahnhof", "Münzesheim"],
+			"importance": 43
+		},
+		"de:08215:32007": {
+			"displayName": "Gochsheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Gochsheim Bahnhof", "Gochsheim"],
+			"importance": 39
+		},
+		"de:08215:32008": {
+			"displayName": "Bahnbrücken Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Bahnbrücken Bahnhof", "Bahnbrücken"],
+			"importance": 43
+		},
+		"de:08215:32009": {
+			"displayName": "Menzingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Menzingen Bahnhof", "Menzingen"],
+			"importance": 43
+		},
+		"de:08215:32092": {
+			"displayName": "Flehingen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Flehingen Bahnhof", "Flehingen"],
+			"importance": 39
+		},
+		"de:08215:32093": {
+			"displayName": "Sulzfeld Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Sulzfeld Bahnhof", "Sulzfeld"],
+			"importance": 41
+		},
+		"de:08215:32256": {
+			"displayName": "Weingarten Bahnhof West",
+			"shortName": "West",
+			"modes": ["bus"],
+			"aliases": ["Weingarten Bahnhof West"],
+			"group": "weingarten-bahnhof",
+			"groupOrder": 2,
+			"importance": 45
+		},
+		"de:08215:32257": {
+			"displayName": "Weingarten Bahnhof Ost",
+			"shortName": "Ost",
+			"modes": ["bus"],
+			"aliases": ["Weingarten Bahnhof Ost"],
+			"group": "weingarten-bahnhof",
+			"groupOrder": 3,
+			"importance": 45
+		},
+		"de:08215:32274": {
+			"displayName": "Untergrombach Bahnhof Ost",
+			"shortName": "Ost",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Untergrombach Bahnhof Ost"],
+			"group": "untergrombach-bahnhof",
+			"groupOrder": 3,
+			"importance": 55
+		},
+		"de:08215:32617": {
+			"displayName": "Bauerbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Bauerbach Bahnhof", "Bauerbach"],
+			"importance": 37
+		},
+		"de:08215:32618": {
+			"displayName": "Zaisenhausen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Zaisenhausen Bahnhof", "Zaisenhausen"],
+			"importance": 37
+		},
+		"de:08215:8204": {
+			"displayName": "Bahnhof Bruchhausen (Bus)",
+			"shortName": "Bahnhof (Bus)",
+			"modes": ["bus"],
+			"aliases": ["Bahnhof Bruchhausen"],
+			"group": "bruchhausen-bahnhof",
+			"groupOrder": 2,
+			"importance": 40
+		},
+		"de:08215:8306": {
+			"displayName": "Malsch Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Malsch Bahnhof", "Malsch"],
+			"importance": 49
+		},
+		"de:08216:1819": {
+			"displayName": "Durmersheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Durmersheim Bahnhof", "Durmersheim"],
+			"importance": 45
+		},
+		"de:08216:1820": {
+			"displayName": "Bietigheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bietigheim Bahnhof", "Bietigheim"],
+			"importance": 43
+		},
+		"de:08216:1821": {
+			"displayName": "Ötigheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Ötigheim Bahnhof", "Ötigheim"],
+			"importance": 41
+		},
+		"de:08216:1843": {
+			"displayName": "Muggensturm Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Muggensturm Bahnhof", "Muggensturm"],
+			"importance": 39
+		},
+		"de:08216:1844": {
+			"displayName": "Rastatt Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Rastatt Bahnhof", "Rastatt"],
+			"group": "rastatt-bahnhof",
+			"groupOrder": 1,
+			"importance": 88
+		},
+		"de:08216:1845": {
+			"displayName": "Rastatt Bahnhof (Niederwaldstraße)",
+			"shortName": "Niederwaldstraße",
+			"modes": ["seval"],
+			"aliases": ["Rastatt Bahnhof Niederwaldstraße"],
+			"group": "rastatt-bahnhof",
+			"groupOrder": 2,
+			"importance": 35
+		},
+		"de:08216:32142": {
+			"displayName": "Gernsbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Gernsbach Bahnhof", "Gernsbach"],
+			"importance": 51
+		},
+		"de:08216:32160": {
+			"displayName": "Gaggenau Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Gaggenau Bahnhof", "Gaggenau"],
+			"importance": 70
+		},
+		"de:08216:32184": {
+			"displayName": "Raumünzach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Raumünzach Bahnhof", "Raumünzach"],
+			"importance": 45
+		},
+		"de:08216:32187": {
+			"displayName": "Kirschbaumwasen Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Kirschbaumwasen Bahnhof", "Kirschbaumwasen"],
+			"importance": 43
+		},
+		"de:08216:32191": {
+			"displayName": "Forbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Forbach Bahnhof", "Forbach"],
+			"importance": 47
+		},
+		"de:08216:32227": {
+			"displayName": "Bühl Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Bühl Bahnhof", "Bühl"],
+			"importance": 85
+		},
+		"de:08216:32827": {
+			"displayName": "Ottenau Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Ottenau Bahnhof", "Ottenau"],
+			"importance": 39
+		},
+		"de:08216:32828": {
+			"displayName": "Hörden Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Hörden Bahnhof", "Hörden"],
+			"importance": 39
+		},
+		"de:08216:34670": {
+			"displayName": "Langenbrand Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Langenbrand Bahnhof", "Langenbrand"],
+			"importance": 41
+		},
+		"de:08216:34763": {
+			"displayName": "Kuppenheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Kuppenheim Bahnhof", "Kuppenheim"],
+			"importance": 51
+		},
+		"de:08216:34764": {
+			"displayName": "Bischweier Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Bischweier Bahnhof", "Bischweier"],
+			"importance": 39
+		},
+		"de:08216:34766": {
+			"displayName": "Hilpertsau Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Hilpertsau Bahnhof", "Hilpertsau"],
+			"importance": 39
+		},
+		"de:08216:34768": {
+			"displayName": "Weisenbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn"],
+			"aliases": ["Weisenbach Bahnhof", "Weisenbach"],
+			"importance": 39
+		},
+		"de:08216:35112": {
+			"displayName": "Sinzheim Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Sinzheim Bahnhof", "Sinzheim"],
+			"importance": 43
+		},
+		"de:08231:11": {
+			"displayName": "Pforzheim ZOB",
+			"shortName": "ZOB",
+			"modes": ["bus"],
+			"aliases": ["Pforzheim ZOB", "Pforzheim Busbahnhof"],
+			"group": "pforzheim-hauptbahnhof",
+			"groupOrder": 2,
+			"importance": 65
+		},
+		"de:08231:208": {
+			"displayName": "Brötzingen Bahnhof (Bus)",
+			"shortName": "Bahnhof (Bus)",
+			"modes": ["bus"],
+			"aliases": ["Brötzingen Bahnhof Bus"],
+			"group": "broetzingen-bahnhof",
+			"groupOrder": 2,
+			"importance": 45
+		},
+		"de:08231:3991": {
+			"displayName": "Brötzingen Mitte (S-Bahn)",
+			"shortName": "Mitte",
+			"modes": ["sbahn"],
+			"aliases": ["Brötzingen Bahnhof", "Brötzingen"],
+			"group": "broetzingen-bahnhof",
+			"groupOrder": 1,
+			"importance": 60
+		},
+		"de:08231:50": {
+			"displayName": "Pforzheim Hauptbahnhof",
+			"shortName": "Hauptbahnhof",
+			"modes": ["train", "sbahn"],
+			"aliases": ["Pforzheim Hbf", "Pforzheim Bahnhof"],
+			"group": "pforzheim-hauptbahnhof",
+			"groupOrder": 1,
+			"importance": 85
+		},
+		"de:08235:9558": {
+			"displayName": "Bad Herrenalb Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["train", "sbahn", "bus"],
+			"aliases": ["Bad Herrenalb Bahnhof", "Bad Herrenalb"],
+			"importance": 55
+		},
+		"de:08236:1700": {
+			"displayName": "Königsbach Bahnhof (Bus)",
+			"shortName": "Bahnhof (Bus)",
+			"modes": ["bus"],
+			"aliases": ["Königsbach Bahnhof Bus"],
+			"group": "koenigsbach-bahnhof",
+			"groupOrder": 2,
+			"importance": 40
+		},
+		"de:08236:1793": {
+			"displayName": "Königsbach Bahnhof",
+			"shortName": "Bahnhof",
+			"modes": ["sbahn", "bus"],
+			"aliases": ["Königsbach Bahnhof", "Königsbach"],
+			"group": "koenigsbach-bahnhof",
+			"groupOrder": 1,
+			"importance": 60
+		}
+	}
+}

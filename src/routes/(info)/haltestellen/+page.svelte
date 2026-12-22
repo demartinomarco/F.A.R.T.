@@ -78,7 +78,7 @@ const ogImageUrl = absoluteUrl('/og-image.png');
 								class="underline decoration-border underline-offset-2 hover:text-foreground"
 								href={resolve(stop.path)}
 							>
-								{stop.name}
+								{stop.displayName}
 							</a>
 						</li>
 					{/each}

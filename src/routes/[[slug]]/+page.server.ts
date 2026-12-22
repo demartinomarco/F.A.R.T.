@@ -8,10 +8,15 @@ import {
 	getStopByAlias,
 	getStopByGid,
 	getStopBySlug,
+	modesForStop,
+	shortNameForStop,
 	slugForStop,
+	stationGroupForStop,
+	type StationGroupInfo,
 	type StopGeo,
 	type StopRow
 } from '@/server/stops';
+import type { StopMode } from '@/stops/metadata';
 import { linesForStop } from '@/server/stop-lines';
 import { serializeQuery, withQuery } from '@/url-query';
 
@@ -25,6 +30,9 @@ export type StationData = {
 	placeName: string;
 	stopName: string;
 	displayName: string;
+	shortName: string;
+	modes: StopMode[];
+	group: StationGroupInfo | null;
 	lines: string[];
 	geo: StopGeo | null;
 };
@@ -47,7 +55,7 @@ function redirectTarget(path: string, url: URL): string {
 	return withQuery(path, serializeQuery(params));
 }
 
-function knownStation(stop: StopRow): StationData {
+function knownStation(stop: StopRow, locale: 'de' | 'en'): StationData {
 	const canonicalPath = canonicalPathForStop(stop);
 
 	return {
@@ -56,13 +64,16 @@ function knownStation(stop: StopRow): StationData {
 		canonicalPath,
 		placeName: stop.place_name,
 		stopName: stop.stop_name,
-		displayName: displayNameForStop(stop),
+		displayName: displayNameForStop(stop, locale),
+		shortName: shortNameForStop(stop),
+		modes: modesForStop(stop),
+		group: stationGroupForStop(stop, locale),
 		lines: linesForStop(stop.gid).map((line) => line.name),
 		geo: geoForStop(stop)
 	};
 }
 
-export const load: PageServerLoad = ({ url, params }) => {
+export const load: PageServerLoad = ({ url, params, locals }) => {
 	// A slug path is authoritative. This also makes `/karlsruhe-hauptbahnhof-
 	// vorplatz` a 301 to `/` and resolves checked-in aliases after a rename.
 	if (params.slug) {
@@ -77,7 +88,7 @@ export const load: PageServerLoad = ({ url, params }) => {
 			redirect(301, redirectTarget(canonicalPath, url));
 		}
 
-		return { station: knownStation(stop) };
+		return { station: knownStation(stop, locals.locale) };
 	}
 
 	// Legacy `/?stationId=…` bookmarks: a known id is consolidated on its
@@ -97,5 +108,5 @@ export const load: PageServerLoad = ({ url, params }) => {
 		error(500, 'Default stop missing');
 	}
 
-	return { station: knownStation(homeStop) };
+	return { station: knownStation(homeStop, locals.locale) };
 };

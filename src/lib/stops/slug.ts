@@ -54,12 +54,17 @@ export function buildStopSlug(placeName: string, stopName: string): string {
  * result is stable across builds; the suffix only protects against a future
  * CSV update introducing a duplicate.
  */
-export function assignStopSlugs(stops: readonly StopIdentity[]): Map<string, string> {
+export function assignStopSlugs(
+	stops: readonly StopIdentity[],
+	overrides: Readonly<Record<string, string>> = {}
+): Map<string, string> {
 	const used = new Set<string>();
 	const slugs = new Map<string, string>();
 
 	for (const stop of stops) {
-		const base = buildStopSlug(stop.place_name, stop.stop_name) || `stop-${slugify(stop.gid)}`;
+		const override = Object.hasOwn(overrides, stop.gid) ? overrides[stop.gid] : undefined;
+		const base =
+			override || buildStopSlug(stop.place_name, stop.stop_name) || `stop-${slugify(stop.gid)}`;
 		let slug = base;
 		let suffix = 2;
 

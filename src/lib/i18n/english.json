@@ -21,8 +21,8 @@
 	"page": {
 		"titleDepartures": "{stationName} – Departures live | F.A.R.T.",
 		"titleArrivals": "{stationName} – Arrivals live | F.A.R.T.",
-		"titleHomeDepartures": "Karlsruhe Central Station – Departures live | F.A.R.T.",
-		"titleHomeArrivals": "Karlsruhe Central Station – Arrivals live | F.A.R.T.",
+		"titleHomeDepartures": "Karlsruhe Central Station (Forecourt) – Departures live | F.A.R.T.",
+		"titleHomeArrivals": "Karlsruhe Central Station (Forecourt) – Arrivals live | F.A.R.T.",
 		"titleWithoutStation": "Departures live | F.A.R.T.",
 		"metaDescription": "Live departures at {stopName} in {placeName}: KVV lines {lines}, all platforms, real-time delays and cancellations. Fast & reliable – F.A.R.T.",
 		"metaDescriptionNoLines": "Live departures at {stopName} in {placeName}: all platforms, real-time delays and cancellations. Fast & reliable – F.A.R.T.",
@@ -32,8 +32,8 @@
 		"lineListMore": "{lines} and more",
 		"h1Departures": "Departures at {stopName}",
 		"h1Arrivals": "Arrivals at {stopName}",
-		"h1HomeDepartures": "Departures at Karlsruhe Central Station",
-		"h1HomeArrivals": "Arrivals at Karlsruhe Central Station",
+		"h1HomeDepartures": "Departures at Karlsruhe Central Station (Forecourt)",
+		"h1HomeArrivals": "Arrivals at Karlsruhe Central Station (Forecourt)",
 		"h1Unknown": "Live departures",
 		"loading": "Loading data...",
 		"loadingForSelection": "Loading departures for this selection...",
@@ -71,7 +71,9 @@
 		"stopsNearBy": "Stops nearby",
 		"gpsError": "Your location could not be determined.",
 		"noStopsFound": "No stop could be found.",
-		"allStops": "Show all stops"
+		"allStops": "Show all stops",
+		"groupCount": "{count} stops",
+		"groupedResult": "Same location"
 	},
 	"multiSelect": {
 		"placeholder": "Select a platform..."
@@ -147,5 +149,41 @@
 		"allStopsDescription": "The complete stop directory sorted by place – the fastest way to any stop in the KVV area.",
 		"allStopsLink": "Open the stop directory",
 		"sourceCodeLabel": "You can find the source code and project status here:"
+	},
+	"modes": {
+		"train": "Train",
+		"sbahn": "S-Bahn",
+		"tram": "Tram",
+		"bus": "Bus",
+		"coach": "Coach",
+		"seval": "Rail replacement"
+	},
+	"stationGroup": {
+		"nav": "Stops at {station}",
+		"hint": "{count} stops at this location",
+		"current": "Selected"
+	},
+	"stopNames": {
+		"Bahnhof": "Station",
+		"Bahnhof (Bus)": "Station (Bus)",
+		"Busbahnhof": "Bus station",
+		"Fern": "Long-distance",
+		"Hauptbahnhof": "Central station",
+		"Kaiserstraße": "Kaiserstraße",
+		"Mitte": "Centre",
+		"Nahverkehr": "Local transport",
+		"Niederwaldstraße": "Niederwaldstraße",
+		"Oberfläche": "Surface",
+		"Ost": "East",
+		"Ost/Vorplatz": "East/Forecourt",
+		"Pyramide": "Pyramid",
+		"Stadt": "Town",
+		"Süd": "South",
+		"Tunnel": "Tunnel",
+		"Vorplatz": "Forecourt",
+		"West": "West",
+		"Willy-Brandt-Pl.": "Willy-Brandt-Pl.",
+		"ZOB": "Bus station",
+		"Hbf": "Central station"
 	}
 }

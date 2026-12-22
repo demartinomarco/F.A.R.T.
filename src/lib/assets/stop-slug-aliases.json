@@ -1,3 +1,17 @@
 {
-	"karlsruhe-hauptbahnhof-vorplatz": "de:08212:89"
+	"karlsruhe-hauptbahnhof-vorplatz": "de:08212:89",
+	"durlach-karlsruhe-durlach": "de:08212:801",
+	"karlsruhe-durlach-bahnhof": "de:08212:801",
+	"karlsruhe-westbahnhof": "de:08212:6005",
+	"karlsruhe-hbf": "de:08212:90",
+	"karlsruhe-hbf-vorplatz": "de:08212:89",
+	"karlsruhe-hbf-sued": "de:08212:88",
+	"groetzingen-bahnhof": "de:08212:1521",
+	"bruchsal-bahnhof": "de:08215:1856",
+	"heilbronn-hbf": "de:08121:26",
+	"pforzheim-hbf": "de:08231:50",
+	"sinsheim-hbf": "de:08226:3550",
+	"freudenstadt-hbf": "de:08237:1050",
+	"karlsruhe-kronenplatz-tunnel": "de:08212:1002",
+	"karlsruhe-kronenplatz-oberflaeche": "de:08212:80"
 }

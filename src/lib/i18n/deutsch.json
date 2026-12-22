@@ -21,8 +21,8 @@
 	"page": {
 		"titleDepartures": "{stationName} – Abfahrten live | F.A.R.T.",
 		"titleArrivals": "{stationName} – Ankünfte live | F.A.R.T.",
-		"titleHomeDepartures": "Karlsruhe Hauptbahnhof – Abfahrten live | F.A.R.T.",
-		"titleHomeArrivals": "Karlsruhe Hauptbahnhof – Ankünfte live | F.A.R.T.",
+		"titleHomeDepartures": "Karlsruhe Hauptbahnhof (Vorplatz) – Abfahrten live | F.A.R.T.",
+		"titleHomeArrivals": "Karlsruhe Hauptbahnhof (Vorplatz) – Ankünfte live | F.A.R.T.",
 		"titleWithoutStation": "Abfahrten live | F.A.R.T.",
 		"metaDescription": "Live-Abfahrten am {stopName} in {placeName}: KVV-Linien {lines}, alle Steige, Echtzeit-Verspätungen und Ausfälle. Schnell & zuverlässig – F.A.R.T.",
 		"metaDescriptionNoLines": "Live-Abfahrten am {stopName} in {placeName}: alle Steige, Echtzeit-Verspätungen und Ausfälle. Schnell & zuverlässig – F.A.R.T.",
@@ -32,8 +32,8 @@
 		"lineListMore": "{lines} u. a.",
 		"h1Departures": "Abfahrten am {stopName}",
 		"h1Arrivals": "Ankünfte am {stopName}",
-		"h1HomeDepartures": "Abfahrten am Karlsruher Hauptbahnhof",
-		"h1HomeArrivals": "Ankünfte am Karlsruher Hauptbahnhof",
+		"h1HomeDepartures": "Abfahrten am Karlsruher Hauptbahnhof (Vorplatz)",
+		"h1HomeArrivals": "Ankünfte am Karlsruher Hauptbahnhof (Vorplatz)",
 		"h1Unknown": "Abfahrten live",
 		"loading": "Daten werden geladen...",
 		"loadingForSelection": "Abfahrten für diese Auswahl werden geladen...",
@@ -71,7 +71,9 @@
 		"stopsNearBy": "Haltestellen in der Nähe",
 		"gpsError": "Standort konnte nicht bestimmt werden.",
 		"noStopsFound": "Keine Haltenstelle konnte gefunden werden.",
-		"allStops": "Alle Haltestellen anzeigen"
+		"allStops": "Alle Haltestellen anzeigen",
+		"groupCount": "{count} Haltestellen",
+		"groupedResult": "Am selben Ort"
 	},
 	"multiSelect": {
 		"placeholder": "Wähle ein Gleis aus..."
@@ -147,5 +149,41 @@
 		"allStopsDescription": "Die vollständige Haltestellenübersicht nach Ort sortiert – der schnellste Weg zu jeder Haltestelle im KVV-Gebiet.",
 		"allStopsLink": "Zur Haltestellenübersicht",
 		"sourceCodeLabel": "Quellcode und Projektstatus findest du hier:"
+	},
+	"modes": {
+		"train": "Zug",
+		"sbahn": "S-Bahn",
+		"tram": "Tram",
+		"bus": "Bus",
+		"coach": "Fernbus",
+		"seval": "SEV"
+	},
+	"stationGroup": {
+		"nav": "Haltestellen an {station}",
+		"hint": "{count} Haltestellen an diesem Ort",
+		"current": "Ausgewählt"
+	},
+	"stopNames": {
+		"Bahnhof": "Bahnhof",
+		"Bahnhof (Bus)": "Bahnhof (Bus)",
+		"Busbahnhof": "Busbahnhof",
+		"Fern": "Fern",
+		"Hauptbahnhof": "Hauptbahnhof",
+		"Kaiserstraße": "Kaiserstraße",
+		"Mitte": "Mitte",
+		"Nahverkehr": "Nahverkehr",
+		"Niederwaldstraße": "Niederwaldstraße",
+		"Oberfläche": "Oberfläche",
+		"Ost": "Ost",
+		"Ost/Vorplatz": "Ost/Vorplatz",
+		"Pyramide": "Pyramide",
+		"Stadt": "Stadt",
+		"Süd": "Süd",
+		"Tunnel": "Tunnel",
+		"Vorplatz": "Vorplatz",
+		"West": "West",
+		"Willy-Brandt-Pl.": "Willy-Brandt-Pl.",
+		"ZOB": "ZOB",
+		"Hbf": "Hbf"
 	}
 }
