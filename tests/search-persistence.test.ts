@@ -55,6 +55,77 @@ test.describe('search state persistence', () => {
 		await expect(page.getByRole('group', { name: 'Karlsruhe Hauptbahnhof' })).toBeVisible();
 	});
 
+	test('clears location loading when typing supersedes geolocation', async ({ page, context }) => {
+		await context.grantPermissions(['geolocation']);
+		await page.addInitScript(() => {
+			navigator.geolocation.getCurrentPosition = (success, error) => {
+				(
+					window as unknown as {
+						__pendingGeo?: {
+							success: PositionCallback;
+							error: PositionErrorCallback;
+						};
+					}
+				).__pendingGeo = { success, error };
+			};
+		});
+		await page.goto('/');
+
+		await page.getByRole('combobox').click();
+		await page.getByText('Haltestellen in der Nähe').click();
+		await expect(page.getByRole('status')).toBeVisible();
+
+		await page.getByPlaceholder('Haltestelle suchen...').fill('durlach');
+		const group = page.getByRole('group', { name: 'Karlsruhe-Durlach' });
+		await expect(group).toBeVisible();
+		await expect(page.getByRole('status')).toHaveCount(0);
+
+		await page.evaluate(() => {
+			(
+				window as unknown as {
+					__pendingGeo?: { error: (value: { code: number; message: string }) => void };
+				}
+			).__pendingGeo?.error({ code: 3, message: 'timeout' });
+		});
+		await expect(group).toBeVisible();
+		await expect(page.getByRole('status')).toHaveCount(0);
+		await expect(page.getByText('Standort konnte nicht bestimmt werden.')).toHaveCount(0);
+	});
+
+	test('does not let a delayed permission check overwrite a typed query', async ({ page }) => {
+		await page.addInitScript(() => {
+			const testWindow = window as unknown as {
+				__resolvePermission?: (state: PermissionState) => void;
+				__geoCalls?: number;
+			};
+			testWindow.__geoCalls = 0;
+			navigator.permissions.query = () =>
+				new Promise((resolve) => {
+					testWindow.__resolvePermission = (state) => resolve({ state } as PermissionStatus);
+				});
+			navigator.geolocation.getCurrentPosition = (success) => {
+				testWindow.__geoCalls = (testWindow.__geoCalls ?? 0) + 1;
+				success({ coords: { latitude: 49.0069, longitude: 8.4037 } } as GeolocationPosition);
+			};
+		});
+		await page.goto('/');
+
+		await page.getByRole('combobox').click();
+		await page.getByPlaceholder('Haltestelle suchen...').fill('durlach');
+		const group = page.getByRole('group', { name: 'Karlsruhe-Durlach' });
+		await expect(group).toBeVisible();
+
+		await page.evaluate(() => {
+			(
+				window as unknown as { __resolvePermission?: (state: PermissionState) => void }
+			).__resolvePermission?.('granted');
+		});
+		await expect(group).toBeVisible();
+		expect(
+			await page.evaluate(() => (window as unknown as { __geoCalls?: number }).__geoCalls ?? 0)
+		).toBe(0);
+	});
+
 	test('keeps the query and results after switching sibling stops', async ({ page }) => {
 		await page.goto('/');
 

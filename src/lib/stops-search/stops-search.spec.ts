@@ -114,6 +114,21 @@ describe('Stops Search Quality Tests', () => {
 		});
 	});
 
+	describe('localized English search', () => {
+		it('finds stops by the English labels shown in the UI', async () => {
+			const cases = [
+				['karlsruhe central station', 'de:08212:90'],
+				['bruchsal station', 'de:08215:1856'],
+				['kronenplatz surface', 'de:08212:80']
+			] as const;
+
+			for (const [query, gid] of cases) {
+				const results = await searchStops(query);
+				expect(allStopIds(results).slice(0, 5), query).toContain(gid);
+			}
+		});
+	});
+
 	describe('grouped and curated station results', () => {
 		it('groups Karlsruhe Hauptbahnhof with all three stops and puts the rail stop first', async () => {
 			const results = await searchStops('karlsruhe hauptbahnhof');

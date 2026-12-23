@@ -41,6 +41,24 @@ test.describe('station groups and grouped search', () => {
 		);
 	});
 
+	test('keeps the line filter on the active stop link but drops it for siblings', async ({
+		page
+	}) => {
+		await page.goto('/karlsruhe-hauptbahnhof?eventType=arr&limit=35&lines=S1,S4');
+
+		const switcher = page.getByRole('navigation', {
+			name: 'Haltestellen an Karlsruhe Hauptbahnhof'
+		});
+		await expect(switcher.locator('a[aria-current="page"]')).toHaveAttribute(
+			'href',
+			'/karlsruhe-hauptbahnhof?eventType=arr&limit=35&lines=S1,S4'
+		);
+		await expect(switcher.getByRole('link', { name: /Vorplatz/ })).toHaveAttribute(
+			'href',
+			'/?eventType=arr&limit=35'
+		);
+	});
+
 	test('search groups Hbf stops and navigates to a child stop', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('combobox').click();

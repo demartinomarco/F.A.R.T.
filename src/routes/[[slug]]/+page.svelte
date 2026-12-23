@@ -348,9 +348,16 @@ const groupSwitcher = $derived.by(() => {
 	if (serializedLimit) params.push([LIMIT_PARAM, serializedLimit]);
 	const query = _serializeQuery(params);
 
+	// Switching stops deliberately drops the station-specific line filter, but
+	// following the active stop's own link should not.
+	const activeParams = [...params];
+	const serializedLines = serializeLines(selectedLines);
+	if (serializedLines) activeParams.push([LINES_PARAM, serializedLines]);
+
 	return {
 		groupName: group.name,
 		query,
+		activeQuery: _serializeQuery(activeParams),
 		members: group.members.map((member) => ({
 			gid: member.gid,
 			shortName: member.shortName,
@@ -523,6 +530,7 @@ function platformName(platformInfo: Platform): string {
 					members={groupSwitcher.members}
 					activeGid={data.station.gid}
 					query={groupSwitcher.query}
+					activeQuery={groupSwitcher.activeQuery}
 				/>
 			{/if}
 

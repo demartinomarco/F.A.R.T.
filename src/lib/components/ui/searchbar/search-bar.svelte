@@ -34,6 +34,13 @@ let query = $state('');
 let clientLocation = $state<GeoPoint | undefined>();
 let triggerRef = $state<HTMLButtonElement>(null!);
 let searchSeq = 0;
+let locationSeq = 0;
+
+function beginSearch() {
+	loadingLocation = false;
+	locationError = false;
+	return ++searchSeq;
+}
 
 function findStopResult(results: SearchResult[], id: string): SearchStopResult | undefined {
 	for (const result of results) {
@@ -48,11 +55,13 @@ function findStopResult(results: SearchResult[], id: string): SearchStopResult |
 }
 
 async function loadDefaultStops() {
-	if (!clientLocation && (await checkGeolocationPermission())) {
+	const seq = beginSearch();
+	const shouldLocate = !clientLocation && (await checkGeolocationPermission());
+	if (seq !== searchSeq) return;
+	if (shouldLocate) {
 		await useMyLocation(true);
 		return;
 	}
-	const seq = ++searchSeq;
 	try {
 		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
 		if (seq === searchSeq) stops = next;
@@ -64,19 +73,25 @@ async function loadDefaultStops() {
 }
 
 async function useMyLocation(cache: boolean = false) {
-	const seq = ++searchSeq;
+	const seq = beginSearch();
+	const locSeq = ++locationSeq;
 	loadingLocation = true;
 	try {
-		clientLocation = await getCurrentLocation(cache);
-		locationError = false;
+		const location = await getCurrentLocation(cache);
+		if (locSeq !== locationSeq) return;
+		clientLocation = location;
+		if (seq !== searchSeq) return;
 		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
 		if (seq === searchSeq) stops = next;
 	} catch {
-		locationError = true;
-		const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
-		if (seq === searchSeq && selected && stops.length === 0) stops = [selected];
+		if (locSeq !== locationSeq) return;
+		if (seq === searchSeq) {
+			locationError = true;
+			const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
+			if (selected && stops.length === 0) stops = [selected];
+		}
 	} finally {
-		if (seq === searchSeq) loadingLocation = false;
+		if (locSeq === locationSeq) loadingLocation = false;
 	}
 }
 
@@ -85,7 +100,7 @@ async function updateStops(text: string) {
 		await loadDefaultStops();
 		return;
 	}
-	const seq = ++searchSeq;
+	const seq = beginSearch();
 	try {
 		const next = await searchStops(text, clientLocation);
 		if (seq === searchSeq) stops = next;
