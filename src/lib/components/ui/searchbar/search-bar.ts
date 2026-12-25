@@ -1,5 +1,5 @@
 import { searchStops } from '@/stops-search';
-import { isStopResult, type GeoPoint, type SearchStopResult } from '@/stops-search/types';
+import type { GeoPoint, SearchResult, SearchStopResult } from '@/stops-search/types';
 
 export function getSelectedStopItem(
 	selectedId: string,
@@ -52,13 +52,22 @@ export async function fetchDefaultStops(
 	selectedValue: string,
 	clientLocation?: GeoPoint,
 	selectedPath = '/'
-): Promise<SearchStopResult[]> {
+): Promise<SearchResult[]> {
 	const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
 
 	if (clientLocation) {
 		const nearest = await searchStops('', clientLocation);
-		const filteredNearest = nearest.filter(isStopResult).filter((s) => s.value !== selectedId);
-		return selected ? [selected, ...filteredNearest] : filteredNearest;
+		const selectedIsGrouped = nearest.some(
+			(result) =>
+				result.type === 'group' && result.children.some((child) => child.value === selectedId)
+		);
+		const filteredNearest = nearest.filter(
+			(result) => result.type === 'group' || result.value !== selectedId
+		);
+
+		// A selected child already has a visible, checked row inside its group.
+		// Pinning it again would duplicate the stop and split the station complex.
+		return selected && !selectedIsGrouped ? [selected, ...filteredNearest] : filteredNearest;
 	}
 
 	return selected ? [selected] : [];

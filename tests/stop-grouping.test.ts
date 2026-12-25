@@ -89,6 +89,21 @@ test.describe('station groups and grouped search', () => {
 		);
 	});
 
+	test('GPS results keep curated stations grouped', async ({ page, context }) => {
+		await page.goto('/');
+		await page.getByRole('combobox').click();
+		await context.grantPermissions(['geolocation']);
+		await context.setGeolocation({ latitude: 48.993349, longitude: 8.401036 });
+		await page.getByText('Haltestellen in der Nähe').click();
+
+		const group = page.getByRole('group', { name: 'Karlsruhe Hauptbahnhof' });
+		await expect(group).toBeVisible();
+		await expect(group.getByRole('option', { name: /^Fern\b/ })).toBeVisible();
+		await expect(group.getByRole('option', { name: /^Vorplatz\b/ })).toBeVisible();
+		await expect(group.getByRole('option', { name: /^Süd\b/ })).toBeVisible();
+		await expect(page.getByRole('option', { name: /^Vorplatz\b/ })).toHaveCount(1);
+	});
+
 	test('search finds Grötzingen Bahnhof', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('combobox').click();

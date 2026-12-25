@@ -304,5 +304,26 @@ describe('Stops Search Quality Tests', () => {
 			expect(first.length).toBeGreaterThan(0);
 			expect(allStops(first).some((stop) => stop.value === firstGid)).toBe(true);
 		});
+
+		it('groups nearby stops and orders the station complex by distance', async () => {
+			const results = await searchStops('', { lat: 48.993349, lon: 8.401036 });
+			const group = results.find(
+				(result) => result.type === 'group' && result.value === 'karlsruhe-hauptbahnhof'
+			);
+
+			expect(group?.type).toBe('group');
+			if (group?.type !== 'group') return;
+
+			expect(group.children.map((child) => child.value)).toEqual([
+				'de:08212:90',
+				'de:08212:89',
+				'de:08212:88'
+			]);
+			expect(group.distanceKm).toBeDefined();
+			expect(group.children.every((child) => child.distanceKm !== undefined)).toBe(true);
+
+			const distances = results.map((result) => result.distanceKm ?? Number.POSITIVE_INFINITY);
+			expect(distances).toEqual([...distances].sort((a, b) => a - b));
+		});
 	});
 });
