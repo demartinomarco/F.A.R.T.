@@ -1,14 +1,20 @@
 import { searchStops } from '@/stops-search';
+import { haversineKm } from '@/stops-search/geo';
 import type { GeoPoint, SearchResult, SearchStopResult } from '@/stops-search/types';
 
 export function getSelectedStopItem(
 	selectedId: string,
 	selectedValue: string,
-	selectedPath = '/'
+	selectedPath = '/',
+	clientLocation?: GeoPoint,
+	selectedGeo?: GeoPoint | null
 ): SearchStopResult | null {
 	// Unknown/legacy ids carry no name. Pinning one would put a blank, unlabeled
 	// row in the results that only links back to the same invalid URL.
 	if (!selectedId || !selectedValue?.trim()) return null;
+	const distanceKm =
+		clientLocation && selectedGeo ? haversineKm(clientLocation, selectedGeo) : undefined;
+
 	return {
 		type: 'stop',
 		value: selectedId,
@@ -18,7 +24,8 @@ export function getSelectedStopItem(
 		stopName: '',
 		slug: '',
 		path: selectedPath,
-		modes: []
+		modes: [],
+		...(distanceKm !== undefined ? { distanceKm } : {})
 	};
 }
 
@@ -51,12 +58,26 @@ export async function fetchDefaultStops(
 	selectedId: string,
 	selectedValue: string,
 	clientLocation?: GeoPoint,
-	selectedPath = '/'
+	selectedPath = '/',
+	selectedGeo?: GeoPoint | null
 ): Promise<SearchResult[]> {
-	const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
+	const selected = getSelectedStopItem(
+		selectedId,
+		selectedValue,
+		selectedPath,
+		clientLocation,
+		selectedGeo
+	);
 
 	if (clientLocation) {
 		const nearest = await searchStops('', clientLocation);
+		const selectedInNearest = nearest
+			.flatMap((result) => (result.type === 'group' ? result.children : [result]))
+			.find((result) => result.value === selectedId);
+		const selectedWithDistance =
+			selected && selectedInNearest?.distanceKm !== undefined
+				? { ...selected, distanceKm: selectedInNearest.distanceKm }
+				: selected;
 		const selectedIsGrouped = nearest.some(
 			(result) =>
 				result.type === 'group' && result.children.some((child) => child.value === selectedId)
@@ -67,7 +88,9 @@ export async function fetchDefaultStops(
 
 		// A selected child already has a visible, checked row inside its group.
 		// Pinning it again would duplicate the stop and split the station complex.
-		return selected && !selectedIsGrouped ? [selected, ...filteredNearest] : filteredNearest;
+		return selectedWithDistance && !selectedIsGrouped
+			? [selectedWithDistance, ...filteredNearest]
+			: filteredNearest;
 	}
 
 	return selected ? [selected] : [];

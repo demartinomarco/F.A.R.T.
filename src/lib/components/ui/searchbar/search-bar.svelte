@@ -23,7 +23,17 @@ import type { GeoPoint, SearchResult, SearchStopResult } from '@/stops-search/ty
 import { STOPS_DIRECTORY_PATH } from '@/stops/slug';
 import { localizeStopDisplayName, localizeStopShortName } from '@/stops/labels';
 
-let { selectedId = $bindable(), selectedValue = $bindable(), selectedPath = '/' } = $props();
+let {
+	selectedId = $bindable(),
+	selectedValue = $bindable(),
+	selectedPath = '/',
+	selectedGeo = null
+}: {
+	selectedId: string;
+	selectedValue: string;
+	selectedPath?: string;
+	selectedGeo?: GeoPoint | null;
+} = $props();
 
 let open = $state(false);
 let loadingLocation = $state(false);
@@ -63,7 +73,13 @@ async function loadDefaultStops() {
 		return;
 	}
 	try {
-		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		const next = await fetchDefaultStops(
+			selectedId,
+			selectedValue,
+			clientLocation,
+			selectedPath,
+			selectedGeo
+		);
 		if (seq === searchSeq) stops = next;
 	} catch {
 		// The stops CSV did not load. Keep what is on screen rather than
@@ -81,13 +97,25 @@ async function useMyLocation(cache: boolean = false) {
 		if (locSeq !== locationSeq) return;
 		clientLocation = location;
 		if (seq !== searchSeq) return;
-		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		const next = await fetchDefaultStops(
+			selectedId,
+			selectedValue,
+			clientLocation,
+			selectedPath,
+			selectedGeo
+		);
 		if (seq === searchSeq) stops = next;
 	} catch {
 		if (locSeq !== locationSeq) return;
 		if (seq === searchSeq) {
 			locationError = true;
-			const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
+			const selected = getSelectedStopItem(
+				selectedId,
+				selectedValue,
+				selectedPath,
+				clientLocation,
+				selectedGeo
+			);
 			if (selected && stops.length === 0) stops = [selected];
 		}
 	} finally {
@@ -228,6 +256,11 @@ $effect(() => {
 												>
 												<StopModeBadges modes={stop.modes} />
 											</span>
+											{#if stop.distanceKm !== undefined}
+												<span class="mt-0.5 ml-auto shrink-0 text-xs text-muted-foreground">
+													{formatDistance(stop.distanceKm)}
+												</span>
+											{/if}
 										</Command.LinkItem>
 									{/each}
 								</div>

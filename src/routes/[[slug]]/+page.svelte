@@ -504,6 +504,7 @@ function platformName(platformInfo: Platform): string {
 					bind:selectedId={stationId}
 					bind:selectedValue={searchValue}
 					selectedPath={data.station.canonicalPath}
+					selectedGeo={data.station.geo}
 				/>
 			</div>
 

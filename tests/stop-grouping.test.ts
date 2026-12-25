@@ -98,10 +98,33 @@ test.describe('station groups and grouped search', () => {
 
 		const group = page.getByRole('group', { name: 'Karlsruhe Hauptbahnhof' });
 		await expect(group).toBeVisible();
-		await expect(group.getByRole('option', { name: /^Fern\b/ })).toBeVisible();
-		await expect(group.getByRole('option', { name: /^Vorplatz\b/ })).toBeVisible();
-		await expect(group.getByRole('option', { name: /^Süd\b/ })).toBeVisible();
+		for (const name of [/^Fern\b/, /^Vorplatz\b/, /^Süd\b/]) {
+			const option = group.getByRole('option', { name });
+			await expect(option).toBeVisible();
+			await expect(option).toContainText(/\d+(?:\.\d+)? (?:m|km)/);
+		}
 		await expect(page.getByRole('option', { name: /^Vorplatz\b/ })).toHaveCount(1);
+	});
+
+	test('shows the distance for the selected stop outside the nearest results', async ({
+		page,
+		context
+	}) => {
+		await page.goto('/');
+		await page.getByRole('combobox').click();
+		await page.getByPlaceholder('Haltestelle suchen...').fill('groetzingen');
+		await page.getByRole('option', { name: /Grötzingen Bahnhof/ }).click();
+		await expect(page).toHaveURL('/groetzingen');
+
+		await page.keyboard.press('Escape');
+		await page.getByRole('combobox', { name: 'Grötzingen Bahnhof' }).click();
+		await context.grantPermissions(['geolocation']);
+		await context.setGeolocation({ latitude: 48.993349, longitude: 8.401036 });
+		await page.getByText('Haltestellen in der Nähe').click();
+
+		const selected = page.getByRole('option', { name: /Grötzingen Bahnhof/ });
+		await expect(selected).toBeVisible();
+		await expect(selected).toContainText(/\d+\.\d km/);
 	});
 
 	test('search finds Grötzingen Bahnhof', async ({ page }) => {
