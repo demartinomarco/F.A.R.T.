@@ -59,6 +59,31 @@ describe('getSelectedStopItem', () => {
 			modes: []
 		});
 	});
+
+	it('adds the distance to a selected stop when location and coordinates are available', () => {
+		const selectedGeo = { lat: 49.0, lon: 8.4 };
+		const result = getSelectedStopItem(
+			'de:08212:80',
+			kronenplatz.label,
+			kronenplatz.path,
+			location,
+			selectedGeo
+		);
+
+		expect(result?.distanceKm).toBeGreaterThan(0);
+	});
+
+	it('keeps a zero distance for a selected stop at the current location', () => {
+		const result = getSelectedStopItem(
+			'de:08212:80',
+			kronenplatz.label,
+			kronenplatz.path,
+			location,
+			location
+		);
+
+		expect(result?.distanceKm).toBe(0);
+	});
 });
 
 describe('fetchDefaultStops', () => {
@@ -98,5 +123,21 @@ describe('fetchDefaultStops', () => {
 			},
 			marktplatz
 		]);
+	});
+
+	it('adds the selected stop distance when pinning a stop outside the nearest results', async () => {
+		vi.mocked(searchStops).mockResolvedValueOnce([]);
+		const selectedGeo = { lat: 49.0, lon: 8.4 };
+		const results = await fetchDefaultStops(
+			'de:08212:80',
+			kronenplatz.label,
+			location,
+			kronenplatz.path,
+			selectedGeo
+		);
+
+		expect(results).toHaveLength(1);
+		expect(results[0]).toMatchObject({ type: 'stop', value: 'de:08212:80' });
+		expect(results[0]?.distanceKm).toBeGreaterThan(0);
 	});
 });

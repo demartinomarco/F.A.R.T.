@@ -19,12 +19,14 @@ let {
 	groupName,
 	members,
 	activeGid,
-	query = ''
+	query = '',
+	activeQuery
 }: {
 	groupName: string;
 	members: StationGroupSwitcherMember[];
 	activeGid: string;
 	query?: string;
+	activeQuery?: string;
 } = $props();
 </script>
 
@@ -39,7 +41,7 @@ let {
 			{@const active = member.gid === activeGid}
 			<li class="max-w-full">
 				<a
-					href={resolve(withQuery(member.path, query))}
+					href={resolve(withQuery(member.path, active ? (activeQuery ?? query) : query))}
 					aria-current={active ? 'page' : undefined}
 					class={cn(
 						'inline-flex max-w-full flex-wrap items-center gap-x-1 gap-y-0.5 rounded-full border px-1.5 py-0.5 text-[11px] leading-4 outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-[#8f0627] focus-visible:ring-offset-2 sm:px-2 dark:focus-visible:ring-rose-300 dark:focus-visible:ring-offset-slate-950',

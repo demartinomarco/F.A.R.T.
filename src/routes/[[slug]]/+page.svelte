@@ -35,6 +35,7 @@ import {
 } from '@/kvv-trias/types';
 import { getStationBanner } from '@/kvv-trias/disruptions';
 import { DEFAULT_STATION } from '@/stops/constants';
+import { localizeStopDisplayName } from '@/stops/labels';
 import { absoluteUrl } from '@/site';
 import { serializeJsonLd, stationPageJsonLd } from '@/seo/json-ld';
 import { stationDescription, stationH1, stationTitle } from '@/seo/station-meta';
@@ -59,6 +60,13 @@ const initialStationLines = untrack(() => data.stationLines);
 let searchValue = $state(
 	untrack(() => data.station.displayName || initial.item?.stationName || '')
 );
+
+// Keep the trigger text in sync when the user switches language without a reload.
+$effect(() => {
+	const base = data.station.baseDisplayName;
+	if (!base) return;
+	searchValue = localizeStopDisplayName(base, $translations.stopNames);
+});
 
 let stationId = $state(initial.stationId);
 let eventType = $state(initial.eventType);
@@ -130,7 +138,10 @@ $effect(() => {
 	departures = model.item;
 	error = model.error;
 	stationLines = loadedStationLines;
-	searchValue = data.station.displayName || model.item?.stationName || searchValue;
+	searchValue =
+		localizeStopDisplayName(data.station.baseDisplayName, $translations.stopNames) ||
+		model.item?.stationName ||
+		searchValue;
 
 	// `load` fetched this model with exactly the selection and limit above.
 	// Remember that, and invalidate client-side fetches that were in flight
@@ -337,9 +348,16 @@ const groupSwitcher = $derived.by(() => {
 	if (serializedLimit) params.push([LIMIT_PARAM, serializedLimit]);
 	const query = _serializeQuery(params);
 
+	// Switching stops deliberately drops the station-specific line filter, but
+	// following the active stop's own link should not.
+	const activeParams = [...params];
+	const serializedLines = serializeLines(selectedLines);
+	if (serializedLines) activeParams.push([LINES_PARAM, serializedLines]);
+
 	return {
 		groupName: group.name,
 		query,
+		activeQuery: _serializeQuery(activeParams),
 		members: group.members.map((member) => ({
 			gid: member.gid,
 			shortName: member.shortName,
@@ -486,6 +504,7 @@ function platformName(platformInfo: Platform): string {
 					bind:selectedId={stationId}
 					bind:selectedValue={searchValue}
 					selectedPath={data.station.canonicalPath}
+					selectedGeo={data.station.geo}
 				/>
 			</div>
 
@@ -512,6 +531,7 @@ function platformName(platformInfo: Platform): string {
 					members={groupSwitcher.members}
 					activeGid={data.station.gid}
 					query={groupSwitcher.query}
+					activeQuery={groupSwitcher.activeQuery}
 				/>
 			{/if}
 

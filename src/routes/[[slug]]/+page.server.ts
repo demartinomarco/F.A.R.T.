@@ -30,6 +30,8 @@ export type StationData = {
 	placeName: string;
 	stopName: string;
 	displayName: string;
+	/** German base name used to re-localize live when the locale changes. */
+	baseDisplayName: string;
 	shortName: string;
 	modes: StopMode[];
 	group: StationGroupInfo | null;
@@ -65,6 +67,7 @@ function knownStation(stop: StopRow, locale: 'de' | 'en'): StationData {
 		placeName: stop.place_name,
 		stopName: stop.stop_name,
 		displayName: displayNameForStop(stop, locale),
+		baseDisplayName: displayNameForStop(stop, 'de'),
 		shortName: shortNameForStop(stop),
 		modes: modesForStop(stop),
 		group: stationGroupForStop(stop, locale),

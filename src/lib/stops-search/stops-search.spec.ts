@@ -114,6 +114,21 @@ describe('Stops Search Quality Tests', () => {
 		});
 	});
 
+	describe('localized English search', () => {
+		it('finds stops by the English labels shown in the UI', async () => {
+			const cases = [
+				['karlsruhe central station', 'de:08212:90'],
+				['bruchsal station', 'de:08215:1856'],
+				['kronenplatz surface', 'de:08212:80']
+			] as const;
+
+			for (const [query, gid] of cases) {
+				const results = await searchStops(query);
+				expect(allStopIds(results).slice(0, 5), query).toContain(gid);
+			}
+		});
+	});
+
 	describe('grouped and curated station results', () => {
 		it('groups Karlsruhe Hauptbahnhof with all three stops and puts the rail stop first', async () => {
 			const results = await searchStops('karlsruhe hauptbahnhof');
@@ -288,6 +303,27 @@ describe('Stops Search Quality Tests', () => {
 
 			expect(first.length).toBeGreaterThan(0);
 			expect(allStops(first).some((stop) => stop.value === firstGid)).toBe(true);
+		});
+
+		it('groups nearby stops and orders the station complex by distance', async () => {
+			const results = await searchStops('', { lat: 48.993349, lon: 8.401036 });
+			const group = results.find(
+				(result) => result.type === 'group' && result.value === 'karlsruhe-hauptbahnhof'
+			);
+
+			expect(group?.type).toBe('group');
+			if (group?.type !== 'group') return;
+
+			expect(group.children.map((child) => child.value)).toEqual([
+				'de:08212:90',
+				'de:08212:89',
+				'de:08212:88'
+			]);
+			expect(group.distanceKm).toBeDefined();
+			expect(group.children.every((child) => child.distanceKm !== undefined)).toBe(true);
+
+			const distances = results.map((result) => result.distanceKm ?? Number.POSITIVE_INFINITY);
+			expect(distances).toEqual([...distances].sort((a, b) => a - b));
 		});
 	});
 });

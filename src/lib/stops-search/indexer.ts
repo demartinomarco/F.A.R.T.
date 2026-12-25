@@ -12,6 +12,8 @@ import {
 	slugOverrides
 } from '@/stops/metadata';
 import { assignStopSlugs, formatStopDisplayName } from '@/stops/slug';
+import { localizeStopDisplayName } from '@/stops/labels';
+import english from '$lib/i18n/english.json';
 import { normalizeSearchText } from './text';
 import type { IndexedStop, StopRow } from './types';
 
@@ -62,7 +64,7 @@ function parseStopsCsv(csv: string): StopRow[] {
 }
 
 function buildIndexedStop(stop: StopRow): IndexedStop {
-	const humanNames = [
+	const germanNames = [
 		stop.displayName,
 		stop.stop_name,
 		...stop.aliases,
@@ -72,6 +74,12 @@ function buildIndexedStop(stop: StopRow): IndexedStop {
 			? `${stop.displayName} ${stop.place_name}`
 			: stop.displayName,
 		...groupAliasesForGid(stop.gid)
+	];
+	// The UI localizes generic stop words, so index the same English labels
+	// users see and may paste back into the search bar.
+	const humanNames = [
+		...germanNames,
+		...germanNames.map((name) => localizeStopDisplayName(name, english.stopNames))
 	];
 
 	const normalizedNames = Array.from(

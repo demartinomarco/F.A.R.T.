@@ -38,7 +38,8 @@ describe('StationGroupSwitcher', () => {
 			groupName: 'Karlsruhe Hauptbahnhof',
 			members,
 			activeGid: 'de:08212:89',
-			query: 'eventType=arr&limit=35'
+			query: 'eventType=arr&limit=35',
+			activeQuery: 'eventType=arr&limit=35&lines=S1,S4'
 		});
 
 		const nav = page.getByRole('navigation', {
@@ -53,6 +54,7 @@ describe('StationGroupSwitcher', () => {
 		await expect
 			.element(rail)
 			.toHaveAttribute('href', '/karlsruhe-hauptbahnhof?eventType=arr&limit=35');
+		await expect.element(forecourt).toHaveAttribute('href', '/?eventType=arr&limit=35&lines=S1,S4');
 		await expect.element(forecourt).toHaveAttribute('aria-current', 'page');
 		await expect.element(rail).toHaveTextContent('Zug');
 		await expect.element(forecourt).toHaveTextContent('S-Bahn · Tram · Bus');

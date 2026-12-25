@@ -184,6 +184,7 @@ function buildResults(
 ): SearchResult[] {
 	const querySorted = sortedTokenKey(query);
 	const tokens = queryTokens(query);
+	const nearby = query.length === 0;
 	const byGid = new Map(candidates.map((candidate) => [candidate.item.gid, candidate]));
 	const normal: Array<{ result: SearchResult; score: number; distanceKm?: number }> = [];
 	const groups = new Map<string, GroupEntry>();
@@ -201,7 +202,11 @@ function buildResults(
 
 		const existing = groups.get(group.id);
 		if (existing) {
-			existing.score = Math.max(existing.score, candidate.textScore);
+			// Text scores are ranked highest-first, while nearby scores are
+			// distances and therefore ranked lowest-first.
+			existing.score = nearby
+				? Math.min(existing.score, candidate.textScore)
+				: Math.max(existing.score, candidate.textScore);
 			continue;
 		}
 
@@ -213,12 +218,16 @@ function buildResults(
 			if (scored) members.push(scored);
 		}
 
-		const score = Math.max(...members.map((member) => member.textScore));
+		const score = nearby
+			? Math.min(...members.map((member) => member.textScore))
+			: Math.max(...members.map((member) => member.textScore));
 		groups.set(group.id, {
 			item: candidate.item,
 			group,
 			members,
-			score: score + CONFIG.GROUP_ALIAS_BONUS
+			// The text alias bonus must not make a farther station group outrank
+			// a closer nearby result.
+			score: nearby ? score : score + CONFIG.GROUP_ALIAS_BONUS
 		});
 	}
 
@@ -227,9 +236,19 @@ function buildResults(
 	for (const entry of groups.values()) {
 		const memberScore = (member: ScoredCandidate) =>
 			member.textScore + (member.item.gid === entry.group.primary ? 2 : 0);
-		const members = entry.members
-			.slice()
-			.sort((a, b) => memberScore(b) - memberScore(a) || a.item.gid.localeCompare(b.item.gid));
+		const members = entry.members.slice().sort((a, b) => {
+			if (nearby) {
+				const distanceDiff =
+					(a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY);
+				if (distanceDiff !== 0) return distanceDiff;
+
+				const primaryDiff =
+					Number(b.item.gid === entry.group.primary) - Number(a.item.gid === entry.group.primary);
+				return primaryDiff || a.item.gid.localeCompare(b.item.gid);
+			}
+
+			return memberScore(b) - memberScore(a) || a.item.gid.localeCompare(b.item.gid);
+		});
 
 		const children = members.map(toStopResult);
 		const distanceKm = members.reduce<number | undefined>((nearest, member) => {
@@ -254,13 +273,23 @@ function buildResults(
 
 	return [...normal, ...groupResults]
 		.sort((a, b) => {
+			if (nearby) {
+				const distanceDiff =
+					(a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY);
+				if (distanceDiff !== 0) return distanceDiff;
+
+				const aPrimary = a.result.type === 'group' ? a.result.primary : a.result.value;
+				const bPrimary = b.result.type === 'group' ? b.result.primary : b.result.value;
+				return aPrimary.localeCompare(bPrimary);
+			}
+
 			if (b.score !== a.score) return b.score - a.score;
 			if (a.distanceKm !== undefined && b.distanceKm !== undefined) {
 				return a.distanceKm - b.distanceKm;
 			}
 			return 0;
 		})
-		.slice(0, CONFIG.FINAL_LIMIT)
+		.slice(0, nearby ? CONFIG.EMPTY_LIMIT : CONFIG.FINAL_LIMIT)
 		.map((entry) => entry.result);
 }
 
@@ -286,11 +315,15 @@ export async function searchStops(q: string, location?: GeoPoint): Promise<Searc
 	if (!query && !location) return [];
 
 	if (!query) {
-		return index.stops
+		const candidates = index.stops
 			.map((item) => scoreStop(item, '', '', [], 0, location))
-			.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0))
-			.slice(0, CONFIG.EMPTY_LIMIT)
-			.map(toStopResult);
+			.sort(
+				(a, b) =>
+					(a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY) ||
+					a.item.gid.localeCompare(b.item.gid)
+			);
+
+		return buildResults(index, '', candidates, location);
 	}
 
 	let activeQuery = query;

@@ -23,16 +23,34 @@ import type { GeoPoint, SearchResult, SearchStopResult } from '@/stops-search/ty
 import { STOPS_DIRECTORY_PATH } from '@/stops/slug';
 import { localizeStopDisplayName, localizeStopShortName } from '@/stops/labels';
 
-let { selectedId = $bindable(), selectedValue = $bindable(), selectedPath = '/' } = $props();
+let {
+	selectedId = $bindable(),
+	selectedValue = $bindable(),
+	selectedPath = '/',
+	selectedGeo = null
+}: {
+	selectedId: string;
+	selectedValue: string;
+	selectedPath?: string;
+	selectedGeo?: GeoPoint | null;
+} = $props();
 
 let open = $state(false);
 let loadingLocation = $state(false);
 let locationError = $state(false);
 
 let stops: SearchResult[] = $state([]);
+let query = $state('');
 let clientLocation = $state<GeoPoint | undefined>();
 let triggerRef = $state<HTMLButtonElement>(null!);
 let searchSeq = 0;
+let locationSeq = 0;
+
+function beginSearch() {
+	loadingLocation = false;
+	locationError = false;
+	return ++searchSeq;
+}
 
 function findStopResult(results: SearchResult[], id: string): SearchStopResult | undefined {
 	for (const result of results) {
@@ -47,13 +65,21 @@ function findStopResult(results: SearchResult[], id: string): SearchStopResult |
 }
 
 async function loadDefaultStops() {
-	if (!clientLocation && (await checkGeolocationPermission())) {
+	const seq = beginSearch();
+	const shouldLocate = !clientLocation && (await checkGeolocationPermission());
+	if (seq !== searchSeq) return;
+	if (shouldLocate) {
 		await useMyLocation(true);
 		return;
 	}
-	const seq = ++searchSeq;
 	try {
-		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		const next = await fetchDefaultStops(
+			selectedId,
+			selectedValue,
+			clientLocation,
+			selectedPath,
+			selectedGeo
+		);
 		if (seq === searchSeq) stops = next;
 	} catch {
 		// The stops CSV did not load. Keep what is on screen rather than
@@ -63,19 +89,37 @@ async function loadDefaultStops() {
 }
 
 async function useMyLocation(cache: boolean = false) {
-	const seq = ++searchSeq;
+	const seq = beginSearch();
+	const locSeq = ++locationSeq;
 	loadingLocation = true;
 	try {
-		clientLocation = await getCurrentLocation(cache);
-		locationError = false;
-		const next = await fetchDefaultStops(selectedId, selectedValue, clientLocation, selectedPath);
+		const location = await getCurrentLocation(cache);
+		if (locSeq !== locationSeq) return;
+		clientLocation = location;
+		if (seq !== searchSeq) return;
+		const next = await fetchDefaultStops(
+			selectedId,
+			selectedValue,
+			clientLocation,
+			selectedPath,
+			selectedGeo
+		);
 		if (seq === searchSeq) stops = next;
 	} catch {
-		locationError = true;
-		const selected = getSelectedStopItem(selectedId, selectedValue, selectedPath);
-		if (seq === searchSeq && selected && stops.length === 0) stops = [selected];
+		if (locSeq !== locationSeq) return;
+		if (seq === searchSeq) {
+			locationError = true;
+			const selected = getSelectedStopItem(
+				selectedId,
+				selectedValue,
+				selectedPath,
+				clientLocation,
+				selectedGeo
+			);
+			if (selected && stops.length === 0) stops = [selected];
+		}
 	} finally {
-		if (seq === searchSeq) loadingLocation = false;
+		if (locSeq === locationSeq) loadingLocation = false;
 	}
 }
 
@@ -84,7 +128,7 @@ async function updateStops(text: string) {
 		await loadDefaultStops();
 		return;
 	}
-	const seq = ++searchSeq;
+	const seq = beginSearch();
 	try {
 		const next = await searchStops(text, clientLocation);
 		if (seq === searchSeq) stops = next;
@@ -96,7 +140,9 @@ async function updateStops(text: string) {
 }
 
 function handleOpenChange(isOpen: boolean) {
-	if (isOpen) {
+	// Reopening the popover keeps the user's previous query and results.
+	// Default/nearby stops are only loaded when there is no active query.
+	if (isOpen && query.trim().length === 0) {
 		loadDefaultStops();
 	}
 }
@@ -110,7 +156,6 @@ $effect(() => {
 		selectedValue = localizeStopDisplayName(matchedStop.label, $translations.stopNames);
 
 	prevId = selectedId;
-	loadDefaultStops();
 });
 </script>
 
@@ -142,10 +187,17 @@ $effect(() => {
 		<Command.Root shouldFilter={false}>
 			<Command.Input
 				placeholder={$translations.search.placeholder}
-				oninput={(e) => updateStops(e.currentTarget.value)}
+				value={query}
+				oninput={(e) => {
+					query = e.currentTarget.value;
+					updateStops(query);
+				}}
 			/>
 			<Command.List class="max-h-[min(65vh,420px)]">
-				<Command.Item onclick={() => useMyLocation(false)}>
+				<Command.Item onclick={() => {
+						query = '';
+						useMyLocation(false);
+					}}>
 					<div class="flex grow flex-col gap-2">
 						<div class="flex grow gap-2">
 							<MapPinIcon class="h-4 w-4 opacity-50" />
@@ -204,6 +256,11 @@ $effect(() => {
 												>
 												<StopModeBadges modes={stop.modes} />
 											</span>
+											{#if stop.distanceKm !== undefined}
+												<span class="mt-0.5 ml-auto shrink-0 text-xs text-muted-foreground">
+													{formatDistance(stop.distanceKm)}
+												</span>
+											{/if}
 										</Command.LinkItem>
 									{/each}
 								</div>
